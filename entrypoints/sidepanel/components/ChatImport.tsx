@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   MessageSquare,
   Download,
@@ -6,48 +5,33 @@ import {
   ChevronDown,
   Link,
   AlertCircle,
+  Trash2,
 } from "lucide-react";
 
-import { importCurrentChat } from "../../../utils/chatService";
-import type { ImportedChat } from "../../../types/chat";
+import { useChatCollector } from "../hooks/useChatCollector";
 
 import styles from "./ChatImport.module.css";
 
 function ChatImport() {
-  const [chat, setChat] = useState<ImportedChat | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const handleImport = async () => {
-    setIsLoading(true);
-    setError("");
-    setChat(null);
-
-    try {
-      const result = await importCurrentChat();
-
-      setChat(result);
-
-      console.log("[Chronicle] 대화 불러오기 성공", {
-        chatId: result.chatId,
-        count: result.messages.length,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "대화를 불러오는 중 오류가 발생했습니다.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { chat, isLoading, error, collect, reset } = useChatCollector();
 
   const userCount = chat?.messages.filter(message => message.role === "user").length ?? 0;
 
   const aiCount = (chat?.messages.length ?? 0) - userCount;
 
+  const handleReset = () => {
+    const confirmed = window.confirm("현재 이야기의 수집 데이터를 초기화할까요?");
+
+    if (confirmed) {
+      reset();
+    }
+  };
+
   return (
     <section className={styles.container}>
       <h2 className={styles.heading}>
         <MessageSquare size={18} />
-        스토리 불러오기
+        스토리 수집
       </h2>
 
       {chat ? (
@@ -60,7 +44,7 @@ function ChatImport() {
           <div className={styles.stats}>
             <div className={styles.stat}>
               <strong>{chat.messages.length}</strong>
-              <span>전체 대화</span>
+              <span>누적 대화</span>
             </div>
 
             <div className={styles.stat}>
@@ -76,20 +60,22 @@ function ChatImport() {
         </>
       ) : (
         <p className={styles.description}>
-          현재 제타 채팅방에 표시된 대화를 불러와 이야기를 정리해 보세요.
+          제타 채팅방의 대화를 수집하고 나만의 이야기를 정리해 보세요.
         </p>
       )}
 
-      <button
-        type="button"
-        className={styles.importButton}
-        onClick={handleImport}
-        disabled={isLoading}
-      >
+      <button type="button" className={styles.importButton} onClick={collect} disabled={isLoading}>
         {isLoading ? <LoaderCircle size={18} className={styles.spinner} /> : <Download size={18} />}
 
-        {isLoading ? "대화 불러오는 중..." : "현재 대화 불러오기"}
+        {isLoading ? "대화 수집 중..." : chat ? "대화 추가 수집" : "대화 불러오기"}
       </button>
+
+      {chat && (
+        <p className={styles.description}>
+          채팅방을 스크롤한 뒤 추가 수집하면 이전 대화도 가져올 수 있어요. 중복된 메시지는 자동으로
+          제거됩니다.
+        </p>
+      )}
 
       {error && (
         <div className={styles.error} role="alert">
@@ -99,24 +85,36 @@ function ChatImport() {
       )}
 
       {chat && (
-        <details className={styles.preview}>
-          <summary>
-            불러온 대화 미리보기
-            <ChevronDown size={16} />
-          </summary>
+        <>
+          <details className={styles.preview}>
+            <summary>
+              수집한 대화 미리보기
+              <ChevronDown size={16} />
+            </summary>
 
-          <div className={styles.messageList}>
-            {chat.messages.map(message => (
-              <article key={message.id} className={styles.message}>
-                <span className={styles.speaker} data-role={message.role}>
-                  {message.speaker}
-                </span>
+            <div className={styles.messageList}>
+              {chat.messages.map(message => (
+                <article key={message.id} className={styles.message}>
+                  <span className={styles.speaker} data-role={message.role}>
+                    {message.speaker}
+                  </span>
 
-                <p>{message.content}</p>
-              </article>
-            ))}
-          </div>
-        </details>
+                  <p>{message.content}</p>
+                </article>
+              ))}
+            </div>
+          </details>
+
+          <button
+            type="button"
+            className={styles.resetButton}
+            onClick={handleReset}
+            disabled={isLoading}
+          >
+            <Trash2 size={14} />
+            수집 데이터 초기화
+          </button>
+        </>
       )}
     </section>
   );

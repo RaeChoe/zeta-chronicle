@@ -182,3 +182,27 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.resetButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.resetButton:hover:not(:disabled) {
+  background: rgba(240, 160, 173, 0.08);
+  color: #f0a0ad;
+}
+
+.resetButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

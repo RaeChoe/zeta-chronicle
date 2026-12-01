@@ -27,3 +27,5 @@ export type ChatSnapshotResponse =
 export interface ImportedChat extends ChatSnapshot {
   chatId: string;
 }
+
+export type CollectedChats = Record<string, ImportedChat>;
