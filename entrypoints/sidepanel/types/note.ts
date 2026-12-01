@@ -13,6 +13,10 @@ export interface Note {
   sourceText: string;
   createdAt: number;
   updatedAt: number;
+
+  // AI 생성 기록 관련 정보
+  source?: "manual" | "ai";
+  sourceMessageIds?: string[];
 }
 
 export interface NoteFormData {

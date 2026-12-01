@@ -1,0 +1,309 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.analyzeButton,
+.cancelButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.analyzeButton {
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--background);
+}
+
+.analyzeButton:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.analyzeButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cancelButton {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.cancelButton:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.description {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* 외부 전송 안내 */
+
+.consent {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.consent h3,
+.headingRow h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.consent h3 svg,
+.headingRow h3 svg {
+  color: var(--accent);
+}
+
+.consent p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.consent a {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+/* 분석 결과 */
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.closeButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  color: var(--accent);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.summary h4 {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.summary p {
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.selection button {
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 기록 후보 */
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.note[data-selected="true"] {
+  border-color: var(--accent);
+}
+
+.noteTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.noteTop select {
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.noteTop input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.titleInput,
+.contentInput {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.titleInput {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.contentInput {
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.titleInput:focus,
+.contentInput:focus {
+  border-color: var(--accent);
+}
+
+/* 분석 근거 */
+
+.sources {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.sources summary {
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 8px;
+  border-left: 2px solid var(--accent);
+  background: var(--surface);
+}
+
+.source strong {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.source p {
+  font-size: 11px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 성공 및 오류 */
+
+.error,
+.success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.error {
+  background: #3c252d;
+  color: #f0a0ad;
+}
+
+.success {
+  background: rgba(141, 215, 197, 0.08);
+  color: #8dd7c5;
+}
+
+.error svg,
+.success svg {
+  flex-shrink: 0;
+}
+
+/* 로딩 */
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}

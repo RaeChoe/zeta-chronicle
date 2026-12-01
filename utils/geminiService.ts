@@ -20,19 +20,24 @@ interface GeminiResponse {
   };
 }
 
-// Gemini API 오류
+// 생성 요청 옵션
+interface GenerateOptions {
+  systemInstruction?: string;
+  responseJsonSchema?: Record<string, unknown>;
+  maxOutputTokens?: number;
+  timeout?: number;
+}
+
 export class GeminiError extends Error {
   constructor(
     message: string,
     public readonly status?: number,
   ) {
     super(message);
-
     this.name = "GeminiError";
   }
 }
 
-// HTTP 상태 코드에 따른 오류 메시지
 function getErrorMessage(status: number): string {
   switch (status) {
     case 400:
@@ -48,7 +53,7 @@ function getErrorMessage(status: number): string {
       return "사용할 수 없는 AI 모델입니다.";
 
     case 429:
-      return "API 사용량 또는 요청 한도를 초과했습니다. 할당량과 결제 설정을 확인해 주세요.";
+      return "API 사용량 또는 요청 한도를 초과했습니다.";
 
     case 500:
     case 502:
@@ -61,8 +66,11 @@ function getErrorMessage(status: number): string {
   }
 }
 
-// Gemini 텍스트 생성 요청
-export async function generateGeminiText(apiKey: string, prompt: string): Promise<string> {
+export async function generateGeminiText(
+  apiKey: string,
+  prompt: string,
+  options: GenerateOptions = {},
+): Promise<string> {
   if (!apiKey.trim()) {
     throw new GeminiError("등록된 API 키가 없습니다.");
   }
@@ -71,10 +79,9 @@ export async function generateGeminiText(apiKey: string, prompt: string): Promis
 
   const controller = new AbortController();
 
-  // 요청 제한 시간: 25초
   const timeout = setTimeout(() => {
     controller.abort();
-  }, 25000);
+  }, options.timeout ?? 25000);
 
   try {
     const response = await fetch(url, {
@@ -86,36 +93,57 @@ export async function generateGeminiText(apiKey: string, prompt: string): Promis
       },
 
       body: JSON.stringify({
+        // AI가 따라야 할 시스템 지침
+        ...(options.systemInstruction && {
+          systemInstruction: {
+            parts: [{ text: options.systemInstruction }],
+          },
+        }),
+
+        // 실제 분석 대상 데이터
         contents: [
           {
             role: "user",
-            parts: [
-              {
-                text: prompt,
-              },
-            ],
+            parts: [{ text: prompt }],
           },
         ],
+
+        generationConfig: {
+          maxOutputTokens: options.maxOutputTokens ?? 256,
+
+          // JSON 구조가 지정된 경우 적용
+          ...(options.responseJsonSchema && {
+            responseMimeType: "application/json",
+            responseJsonSchema: options.responseJsonSchema,
+          }),
+        },
       }),
 
       signal: controller.signal,
     });
 
-    // HTTP 요청 실패
     if (!response.ok) {
       throw new GeminiError(getErrorMessage(response.status), response.status);
     }
 
     const data: GeminiResponse = await response.json();
 
-    // 입력 콘텐츠 차단 여부
     if (data.promptFeedback?.blockReason) {
       throw new GeminiError("Gemini에서 요청한 콘텐츠를 처리하지 못했습니다.");
     }
 
-    const parts = data.candidates?.[0]?.content?.parts ?? [];
+    const candidate = data.candidates?.[0];
 
-    // 실제 응답 텍스트만 추출
+    if (candidate?.finishReason === "MAX_TOKENS") {
+      throw new GeminiError("AI 응답 길이가 제한을 초과했습니다. 분석할 대화 범위를 줄여 주세요.");
+    }
+
+    if (candidate?.finishReason && candidate.finishReason !== "STOP") {
+      throw new GeminiError("AI 응답이 정상적으로 완료되지 않았습니다.");
+    }
+
+    const parts = candidate?.content?.parts ?? [];
+
     const text = parts
       .filter(part => !part.thought)
       .map(part => part.text ?? "")
@@ -142,12 +170,11 @@ export async function generateGeminiText(apiKey: string, prompt: string): Promis
   }
 }
 
-// AI 연결 테스트
 export async function testGeminiConnection(apiKey: string): Promise<AIConnectionResult> {
   const startedAt = performance.now();
 
   try {
-    await generateGeminiText(apiKey, "Reply with only the word OK.");
+    await generateGeminiText(apiKey, "Reply with only the word OK.", { maxOutputTokens: 256 });
 
     return {
       success: true,

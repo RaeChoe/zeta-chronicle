@@ -23,7 +23,6 @@ function App() {
 
   const [search, setSearch] = useState("");
 
-  // 현재 표시할 화면
   const [view, setView] = useState<View>("main");
 
   // Chrome Storage 기반 기록 관리
@@ -35,28 +34,46 @@ function App() {
     storageError: notesStorageError,
   } = useLocalStorage<Note[]>(STORAGE_KEYS.NOTES, []);
 
-  // 기록 추가
+  // 수동 기록 추가
   const handleAddNote = (data: NoteFormData) => {
-    if (!isNotesLoaded || notesLoadFailed) return;
+    if (!isNotesLoaded || notesLoadFailed) {
+      return;
+    }
 
     const now = Date.now();
 
     const newNote: Note = {
       id: crypto.randomUUID(),
       chatId: "",
+
       category: data.category,
       title: data.title,
       content: data.content,
+
+      source: "manual",
       sourceText: "",
+
       createdAt: now,
       updatedAt: now,
     };
 
-    setNotes(prev => [newNote, ...prev]);
+    setNotes(previous => [newNote, ...previous]);
 
     setCategory("전체");
     setSearch("");
     setView("main");
+  };
+
+  // AI 생성 기록 추가
+  const handleSaveAINotes = (newNotes: Note[]) => {
+    if (!isNotesLoaded || notesLoadFailed) {
+      return;
+    }
+
+    setNotes(previous => [...newNotes, ...previous]);
+
+    setCategory("전체");
+    setSearch("");
   };
 
   // 카테고리 및 검색어 필터링
@@ -111,7 +128,7 @@ function App() {
         </p>
       )}
 
-      <ChatImport />
+      <ChatImport onSaveNotes={handleSaveAINotes} analysisDisabled={notesLoadFailed} />
 
       <SearchBar value={search} onChange={setSearch} />
 

@@ -12,9 +12,18 @@ import {
 
 import { useChatCollector } from "../hooks/useChatCollector";
 
+import StoryAnalysis from "./StoryAnalysis";
+
+import type { Note } from "../types/note";
+
 import styles from "./ChatImport.module.css";
 
-function ChatImport() {
+interface ChatImportProps {
+  onSaveNotes: (notes: Note[]) => void;
+  analysisDisabled?: boolean;
+}
+
+function ChatImport({ onSaveNotes, analysisDisabled = false }: ChatImportProps) {
   const {
     chat,
     isLoaded,
@@ -33,7 +42,6 @@ function ChatImport() {
 
   const aiCount = (chat?.messages.length ?? 0) - userCount;
 
-  // 수집 데이터 초기화
   const handleReset = () => {
     const confirmed = window.confirm("현재 이야기의 수집 데이터를 초기화할까요?");
 
@@ -42,7 +50,6 @@ function ChatImport() {
     }
   };
 
-  // 저장된 대화 로딩 화면
   if (!isLoaded) {
     return (
       <section className={styles.container}>
@@ -98,7 +105,7 @@ function ChatImport() {
         </p>
       )}
 
-      {/* 자동 수집 버튼 */}
+      {/* 자동 수집 */}
       <button
         type="button"
         className={`${styles.importButton} ${isCollecting ? styles.stopButton : ""}`}
@@ -116,7 +123,7 @@ function ChatImport() {
         {isLoading ? "연결 중..." : isCollecting ? "자동 수집 종료" : "자동 수집 시작"}
       </button>
 
-      {/* 수동 수집 버튼 */}
+      {/* 수동 수집 */}
       <button
         type="button"
         className={styles.manualButton}
@@ -127,7 +134,6 @@ function ChatImport() {
         수동 추가 수집
       </button>
 
-      {/* 수집 안내 */}
       {(chat || isCollecting) && (
         <p className={styles.description}>
           {isCollecting
@@ -136,7 +142,6 @@ function ChatImport() {
         </p>
       )}
 
-      {/* 대화 수집 오류 */}
       {error && (
         <div className={styles.error} role="alert">
           <AlertCircle size={16} />
@@ -144,7 +149,6 @@ function ChatImport() {
         </div>
       )}
 
-      {/* 저장소 오류 */}
       {storageError && (
         <div className={styles.error} role="alert">
           <AlertCircle size={16} />
@@ -184,6 +188,14 @@ function ChatImport() {
             <Trash2 size={14} />
             수집 데이터 초기화
           </button>
+
+          {/* AI 스토리 분석 */}
+          <StoryAnalysis
+            key={chat.chatId}
+            chat={chat}
+            onSaveNotes={onSaveNotes}
+            disabled={isLoading || isCollecting || loadFailed || analysisDisabled}
+          />
         </>
       )}
     </section>
