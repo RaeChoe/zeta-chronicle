@@ -1,0 +1,82 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heading label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.heading label svg {
+  color: var(--accent);
+}
+
+.count {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.selectBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.selectBox select {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 36px 12px 12px;
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.selectBox select:hover:not(:disabled),
+.selectBox select:focus-visible {
+  border-color: var(--accent);
+}
+
+.selectBox select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.selectBox option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.chevron {
+  position: absolute;
+  right: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.description {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
