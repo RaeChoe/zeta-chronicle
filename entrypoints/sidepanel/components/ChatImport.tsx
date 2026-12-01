@@ -17,6 +17,9 @@ import styles from "./ChatImport.module.css";
 function ChatImport() {
   const {
     chat,
+    isLoaded,
+    loadFailed,
+    storageError,
     isLoading,
     isCollecting,
     error,
@@ -30,6 +33,7 @@ function ChatImport() {
 
   const aiCount = (chat?.messages.length ?? 0) - userCount;
 
+  // 수집 데이터 초기화
   const handleReset = () => {
     const confirmed = window.confirm("현재 이야기의 수집 데이터를 초기화할까요?");
 
@@ -37,6 +41,15 @@ function ChatImport() {
       reset();
     }
   };
+
+  // 저장된 대화 로딩 화면
+  if (!isLoaded) {
+    return (
+      <section className={styles.container}>
+        <p className={styles.description}>저장된 대화를 불러오는 중...</p>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.container}>
@@ -57,12 +70,14 @@ function ChatImport() {
         <>
           <div className={styles.connected}>
             <Link size={14} />
-            <span>{chat.title}</span>
+
+            <span>{isCollecting ? chat.title : `최근 수집: ${chat.title}`}</span>
           </div>
 
           <div className={styles.stats}>
             <div className={styles.stat}>
               <strong>{chat.messages.length}</strong>
+
               <span>누적 대화</span>
             </div>
 
@@ -83,11 +98,12 @@ function ChatImport() {
         </p>
       )}
 
+      {/* 자동 수집 버튼 */}
       <button
         type="button"
         className={`${styles.importButton} ${isCollecting ? styles.stopButton : ""}`}
         onClick={isCollecting ? stopAutoCollect : startAutoCollect}
-        disabled={isLoading}
+        disabled={isLoading || loadFailed}
       >
         {isLoading ? (
           <LoaderCircle size={18} className={styles.spinner} />
@@ -100,16 +116,18 @@ function ChatImport() {
         {isLoading ? "연결 중..." : isCollecting ? "자동 수집 종료" : "자동 수집 시작"}
       </button>
 
+      {/* 수동 수집 버튼 */}
       <button
         type="button"
         className={styles.manualButton}
         onClick={collect}
-        disabled={isLoading || isCollecting}
+        disabled={isLoading || isCollecting || loadFailed}
       >
         <Download size={16} />
         수동 추가 수집
       </button>
 
+      {/* 수집 안내 */}
       {(chat || isCollecting) && (
         <p className={styles.description}>
           {isCollecting
@@ -118,6 +136,7 @@ function ChatImport() {
         </p>
       )}
 
+      {/* 대화 수집 오류 */}
       {error && (
         <div className={styles.error} role="alert">
           <AlertCircle size={16} />
@@ -125,8 +144,17 @@ function ChatImport() {
         </div>
       )}
 
+      {/* 저장소 오류 */}
+      {storageError && (
+        <div className={styles.error} role="alert">
+          <AlertCircle size={16} />
+          <span>{storageError}</span>
+        </div>
+      )}
+
       {chat && (
         <>
+          {/* 수집 대화 미리보기 */}
           <details className={styles.preview}>
             <summary>
               수집한 대화 미리보기
@@ -146,11 +174,12 @@ function ChatImport() {
             </div>
           </details>
 
+          {/* 수집 데이터 초기화 */}
           <button
             type="button"
             className={styles.resetButton}
             onClick={handleReset}
-            disabled={isLoading || isCollecting}
+            disabled={isLoading || isCollecting || loadFailed}
           >
             <Trash2 size={14} />
             수집 데이터 초기화

@@ -7,7 +7,7 @@ export default defineConfig({
     name: "Zeta Chronicle",
     description: "나만의 이야기를 기록하는 스토리 도감",
 
-    permissions: ["webNavigation"],
+    permissions: ["webNavigation", "storage"],
 
     host_permissions: ["https://zeta-ai.io/*", "https://frame.pingpong.ai/*"],
 

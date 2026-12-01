@@ -3,16 +3,28 @@ import { useEffect, useRef, useState } from "react";
 import { importCurrentChat, connectChatCollector } from "../../../utils/chatService";
 
 import { mergeMessages } from "../../../utils/mergeMessages";
+import { STORAGE_KEYS } from "../../../utils/storage";
+
+import { useLocalStorage } from "./useLocalStorage";
 
 import type { CollectedChats, ImportedChat } from "../../../types/chat";
 
 export function useChatCollector() {
-  const [chats, setChats] = useState<CollectedChats>({});
+  // Chrome Storage 기반 채팅방 데이터 관리
+  const {
+    value: chats,
+    setValue: setChats,
+    isLoaded,
+    loadFailed,
+    storageError,
+  } = useLocalStorage<CollectedChats>(STORAGE_KEYS.CHATS, {});
 
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
+
   const [isCollecting, setIsCollecting] = useState(false);
+
   const [error, setError] = useState("");
 
   const disconnectRef = useRef<(() => void) | null>(null);
@@ -21,7 +33,22 @@ export function useChatCollector() {
 
   const chat = activeChatId ? (chats[activeChatId] ?? null) : null;
 
-  // 수집 데이터 병합
+  // 마지막으로 수집한 채팅방 복원
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    setActiveChatId(previous => {
+      if (previous && chats[previous]) {
+        return previous;
+      }
+
+      const latestChat = Object.values(chats).sort((a, b) => b.capturedAt - a.capturedAt)[0];
+
+      return latestChat?.chatId ?? null;
+    });
+  }, [isLoaded, chats]);
+
+  // 수집 데이터 병합 및 저장
   const saveSnapshot = (incoming: ImportedChat) => {
     if (!mountedRef.current) return;
 
@@ -44,7 +71,9 @@ export function useChatCollector() {
 
   // 수동 수집
   const collect = async () => {
-    if (isCollecting || isLoading) return;
+    if (!isLoaded || loadFailed || isCollecting || isLoading) {
+      return;
+    }
 
     setIsLoading(true);
     setError("");
@@ -66,7 +95,7 @@ export function useChatCollector() {
 
   // 자동 수집 시작
   const startAutoCollect = async () => {
-    if (isLoading || isCollecting || disconnectRef.current) {
+    if (!isLoaded || loadFailed || isLoading || isCollecting || disconnectRef.current) {
       return;
     }
 
@@ -127,7 +156,7 @@ export function useChatCollector() {
 
   // 현재 채팅방 수집 데이터 초기화
   const reset = () => {
-    if (!activeChatId || isCollecting || isLoading) {
+    if (!isLoaded || loadFailed || !activeChatId || isCollecting || isLoading) {
       return;
     }
 
@@ -139,6 +168,7 @@ export function useChatCollector() {
       return next;
     });
 
+    setActiveChatId(null);
     setError("");
   };
 
@@ -157,6 +187,9 @@ export function useChatCollector() {
 
   return {
     chat,
+    isLoaded,
+    loadFailed,
+    storageError,
     isLoading,
     isCollecting,
     error,

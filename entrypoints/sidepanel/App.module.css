@@ -144,3 +144,21 @@
   gap: 12px;
   min-width: 0;
 }
+
+/* 저장 데이터 로딩 */
+.loading {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 저장소 오류 */
+.storageError {
+  padding: 12px;
+  border-radius: 8px;
+  background: #3c252d;
+  color: #f0a0ad;
+  font-size: 12px;
+  line-height: 1.6;
+}
