@@ -1,0 +1,29 @@
+.brand {
+  flex: 1;
+  min-width: 0;
+}
+
+.settingsButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.settingsButton:hover {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--accent);
+}

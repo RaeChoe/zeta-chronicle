@@ -1,0 +1,324 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100%;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header h1 {
+  font-size: 20px;
+  color: var(--text);
+}
+
+.backButton,
+.visibilityButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.backButton:hover,
+.visibilityButton:hover {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.sectionTitle svg {
+  color: var(--accent);
+}
+
+.description {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* AI 제공자 */
+
+.provider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.providerIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(167, 139, 250, 0.12);
+  color: var(--accent);
+}
+
+.providerInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.providerInfo strong {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.providerInfo span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.selectedIcon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+/* API 키 입력 영역 */
+
+.labelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.label svg {
+  color: var(--accent);
+}
+
+.keyStatus {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.keyStatus[data-registered="true"] {
+  color: #8dd7c5;
+}
+
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.inputBox:focus-within {
+  border-color: var(--accent);
+}
+
+.inputBox input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.inputBox input::placeholder {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.externalLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.externalLink:hover {
+  text-decoration: underline;
+}
+
+.externalLink svg {
+  flex-shrink: 0;
+}
+
+/* 개인정보 안내 */
+
+.security {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.security > svg {
+  flex-shrink: 0;
+  color: #8dd7c5;
+}
+
+.securityContent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.securityContent h2 {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.securityContent p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* 성공 및 실패 메시지 */
+
+.error,
+.success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.error {
+  background: #3c252d;
+  color: #f0a0ad;
+}
+
+.success {
+  background: rgba(141, 215, 197, 0.08);
+  color: #8dd7c5;
+}
+
+.error svg,
+.success svg {
+  flex-shrink: 0;
+}
+
+/* 저장 및 삭제 버튼 */
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.saveButton,
+.deleteButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saveButton {
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--background);
+}
+
+.saveButton:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.deleteButton {
+  border: 1px solid #75434f;
+  background: transparent;
+  color: #f0a0ad;
+}
+
+.deleteButton:hover:not(:disabled) {
+  background: #3c252d;
+}
+
+.container button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 로딩 상태 */
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

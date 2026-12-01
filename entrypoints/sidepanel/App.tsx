@@ -7,6 +7,7 @@ import CategoryTabs from "./components/CategoryTabs";
 import NoteList from "./components/NoteList";
 import NoteForm from "./components/NoteForm";
 import ChatImport from "./components/ChatImport";
+import Settings from "./components/Settings";
 
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { STORAGE_KEYS } from "../../utils/storage";
@@ -15,11 +16,15 @@ import type { Note, NoteFormData, FilterCategory } from "./types/note";
 
 import styles from "./App.module.css";
 
+type View = "main" | "writing" | "settings";
+
 function App() {
   const [category, setCategory] = useState<FilterCategory>("전체");
 
   const [search, setSearch] = useState("");
-  const [isWriting, setIsWriting] = useState(false);
+
+  // 현재 표시할 화면
+  const [view, setView] = useState<View>("main");
 
   // Chrome Storage 기반 기록 관리
   const {
@@ -51,7 +56,7 @@ function App() {
 
     setCategory("전체");
     setSearch("");
-    setIsWriting(false);
+    setView("main");
   };
 
   // 카테고리 및 검색어 필터링
@@ -77,11 +82,20 @@ function App() {
     );
   }
 
-  // 기록 작성 화면
-  if (isWriting) {
+  // 설정 화면
+  if (view === "settings") {
     return (
       <div className={styles.container}>
-        <NoteForm onSave={handleAddNote} onCancel={() => setIsWriting(false)} />
+        <Settings onBack={() => setView("main")} />
+      </div>
+    );
+  }
+
+  // 기록 작성 화면
+  if (view === "writing") {
+    return (
+      <div className={styles.container}>
+        <NoteForm onSave={handleAddNote} onCancel={() => setView("main")} />
       </div>
     );
   }
@@ -89,7 +103,7 @@ function App() {
   // 기록 목록 화면
   return (
     <div className={styles.container}>
-      <Header />
+      <Header onSettingsClick={() => setView("settings")} />
 
       {notesStorageError && (
         <p className={styles.storageError} role="alert">
@@ -113,7 +127,7 @@ function App() {
         <button
           type="button"
           className={styles.addButton}
-          onClick={() => setIsWriting(true)}
+          onClick={() => setView("writing")}
           disabled={notesLoadFailed}
         >
           <Plus size={20} />새 기록 작성
