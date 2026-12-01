@@ -6,6 +6,8 @@ import {
   Link,
   AlertCircle,
   Trash2,
+  Play,
+  Square,
 } from "lucide-react";
 
 import { useChatCollector } from "../hooks/useChatCollector";
@@ -13,7 +15,16 @@ import { useChatCollector } from "../hooks/useChatCollector";
 import styles from "./ChatImport.module.css";
 
 function ChatImport() {
-  const { chat, isLoading, error, collect, reset } = useChatCollector();
+  const {
+    chat,
+    isLoading,
+    isCollecting,
+    error,
+    collect,
+    reset,
+    startAutoCollect,
+    stopAutoCollect,
+  } = useChatCollector();
 
   const userCount = chat?.messages.filter(message => message.role === "user").length ?? 0;
 
@@ -29,10 +40,18 @@ function ChatImport() {
 
   return (
     <section className={styles.container}>
-      <h2 className={styles.heading}>
-        <MessageSquare size={18} />
-        스토리 수집
-      </h2>
+      <div className={styles.headingRow}>
+        <h2 className={styles.heading}>
+          <MessageSquare size={18} />
+          스토리 수집
+        </h2>
+
+        <span className={styles.status} data-active={isCollecting}>
+          <span className={styles.statusDot} />
+
+          {isCollecting ? "수집 중" : "수집 대기"}
+        </span>
+      </div>
 
       {chat ? (
         <>
@@ -64,16 +83,38 @@ function ChatImport() {
         </p>
       )}
 
-      <button type="button" className={styles.importButton} onClick={collect} disabled={isLoading}>
-        {isLoading ? <LoaderCircle size={18} className={styles.spinner} /> : <Download size={18} />}
+      <button
+        type="button"
+        className={`${styles.importButton} ${isCollecting ? styles.stopButton : ""}`}
+        onClick={isCollecting ? stopAutoCollect : startAutoCollect}
+        disabled={isLoading}
+      >
+        {isLoading ? (
+          <LoaderCircle size={18} className={styles.spinner} />
+        ) : isCollecting ? (
+          <Square size={18} />
+        ) : (
+          <Play size={18} />
+        )}
 
-        {isLoading ? "대화 수집 중..." : chat ? "대화 추가 수집" : "대화 불러오기"}
+        {isLoading ? "연결 중..." : isCollecting ? "자동 수집 종료" : "자동 수집 시작"}
       </button>
 
-      {chat && (
+      <button
+        type="button"
+        className={styles.manualButton}
+        onClick={collect}
+        disabled={isLoading || isCollecting}
+      >
+        <Download size={16} />
+        수동 추가 수집
+      </button>
+
+      {(chat || isCollecting) && (
         <p className={styles.description}>
-          채팅방을 스크롤한 뒤 추가 수집하면 이전 대화도 가져올 수 있어요. 중복된 메시지는 자동으로
-          제거됩니다.
+          {isCollecting
+            ? "채팅방을 스크롤하거나 이야기를 진행하면 새로운 대화가 자동으로 수집됩니다."
+            : "자동 수집을 시작하거나 수동 추가 수집을 통해 대화를 가져올 수 있어요."}
         </p>
       )}
 
@@ -109,7 +150,7 @@ function ChatImport() {
             type="button"
             className={styles.resetButton}
             onClick={handleReset}
-            disabled={isLoading}
+            disabled={isLoading || isCollecting}
           >
             <Trash2 size={14} />
             수집 데이터 초기화

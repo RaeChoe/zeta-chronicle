@@ -29,3 +29,15 @@ export interface ImportedChat extends ChatSnapshot {
 }
 
 export type CollectedChats = Record<string, ImportedChat>;
+
+export const CHAT_COLLECTOR_PORT = "chronicle-chat-collector";
+
+export type ChatCollectorMessage =
+  | {
+      type: "CHAT_SNAPSHOT";
+      data: ChatSnapshot;
+    }
+  | {
+      type: "COLLECTOR_ERROR";
+      error: string;
+    };
