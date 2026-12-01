@@ -1,0 +1,57 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.category {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.category[data-category="사건"] {
+  background: #352b50;
+  color: #c4b0ff;
+}
+
+.category[data-category="인물"] {
+  background: #233d39;
+  color: #8dd7c5;
+}
+
+.category[data-category="세계관"] {
+  background: #443725;
+  color: #e5bf83;
+}
+
+.date {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.content {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

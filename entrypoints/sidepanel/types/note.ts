@@ -14,3 +14,9 @@ export interface Note {
   createdAt: number;
   updatedAt: number;
 }
+
+export interface NoteFormData {
+  category: NoteCategory;
+  title: string;
+  content: string;
+}

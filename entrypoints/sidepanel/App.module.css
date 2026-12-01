@@ -136,3 +136,11 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.noteList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
