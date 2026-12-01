@@ -9,7 +9,11 @@ export default defineConfig({
 
     permissions: ["webNavigation", "storage"],
 
-    host_permissions: ["https://zeta-ai.io/*", "https://frame.pingpong.ai/*"],
+    host_permissions: [
+      "https://zeta-ai.io/*",
+      "https://frame.pingpong.ai/*",
+      "https://generativelanguage.googleapis.com/*",
+    ],
 
     action: {
       default_title: "Zeta Chronicle",

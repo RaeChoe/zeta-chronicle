@@ -35,8 +35,8 @@
   cursor: pointer;
 }
 
-.backButton:hover,
-.visibilityButton:hover {
+.backButton:hover:not(:disabled),
+.visibilityButton:hover:not(:disabled) {
   background: var(--surface);
   color: var(--accent);
 }
@@ -105,6 +105,7 @@
 .providerInfo span {
   font-size: 11px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .selectedIcon {
@@ -192,6 +193,104 @@
   flex-shrink: 0;
 }
 
+/* AI 연결 테스트 */
+
+.testButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.testButton:hover:not(:disabled) {
+  background: rgba(167, 139, 250, 0.08);
+}
+
+.testResult {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.testResult[data-success="true"] {
+  border-color: rgba(141, 215, 197, 0.3);
+}
+
+.testResult[data-success="false"] {
+  border-color: #75434f;
+}
+
+.resultHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.testResult[data-success="true"] .resultHeading {
+  color: #8dd7c5;
+}
+
+.testResult[data-success="false"] .resultHeading {
+  color: #f0a0ad;
+}
+
+.resultHeading svg {
+  flex-shrink: 0;
+}
+
+.resultRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.resultRow span {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.resultRow strong {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.resultError {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #f0a0ad;
+}
+
+.errorCode {
+  align-self: flex-start;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #3c252d;
+  color: #f0a0ad;
+  font-size: 11px;
+}
+
 /* 개인정보 안내 */
 
 .security {
@@ -213,6 +312,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .securityContent h2 {
