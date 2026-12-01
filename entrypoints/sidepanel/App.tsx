@@ -6,6 +6,7 @@ import SearchBar from "./components/SearchBar";
 import CategoryTabs from "./components/CategoryTabs";
 import NoteList from "./components/NoteList";
 import NoteForm from "./components/NoteForm";
+import ChatImport from "./components/ChatImport";
 
 import type { Note, NoteFormData, FilterCategory } from "./types/note";
 
@@ -65,6 +66,8 @@ function App() {
   return (
     <div className={styles.container}>
       <Header />
+
+      <ChatImport />
 
       <SearchBar value={search} onChange={setSearch} />
 
