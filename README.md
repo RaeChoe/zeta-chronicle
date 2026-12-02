@@ -23,7 +23,7 @@ AI 분석을 통해 중요한 정보를 구조화하며,
 
 ## 빠른 체험
 
-### [Chrome 확장 프로그램 다운로드 (v1.0.0)](https://github.com/RaeChoe/zeta-chronicle/releases/latest)
+### [Chrome 확장 프로그램 다운로드 (v1.0.1)](https://github.com/RaeChoe/zeta-chronicle/releases/latest)
 
 별도의 소스 코드 빌드 없이 GitHub Release에서 설치용 ZIP을
 다운로드하여 사용할 수 있습니다.
