@@ -1,0 +1,261 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.card[data-selected="true"] {
+  border-color: var(--accent);
+}
+
+/* 카드 헤더 */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.actionLabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  padding: 5px 8px;
+  border-radius: 5px;
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.actionLabel[data-action="create"] {
+  background: #233d39;
+  color: #8dd7c5;
+}
+
+.actionLabel[data-action="update"] {
+  background: #443725;
+  color: #e5bf83;
+}
+
+.checkbox {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* 읽기 전용 카드 */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.category {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.category[data-category="사건"] {
+  background: #352b50;
+  color: #c4b0ff;
+}
+
+.category[data-category="인물"] {
+  background: #233d39;
+  color: #8dd7c5;
+}
+
+.category[data-category="세계관"] {
+  background: #443725;
+  color: #e5bf83;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.content {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tools {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.editButton {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+
+  border: 1px solid var(--border);
+  border-radius: 6px;
+
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.editButton:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+/* 편집 모드 */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.editor label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.editor input,
+.editor select,
+.editor textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+
+  background: var(--surface);
+  color: var(--text);
+
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.editor textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+
+.editor input:focus,
+.editor select:focus,
+.editor textarea:focus {
+  border-color: var(--accent);
+}
+
+.editActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.editActions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 6px;
+
+  padding: 10px 6px;
+  border-radius: 6px;
+
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.cancelButton {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.applyButton {
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+}
+
+/* 이전 기록 및 원본 근거 */
+
+.previous,
+.sources {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.previous summary,
+.sources summary {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.previous summary {
+  color: #e5bf83;
+}
+
+.previous strong {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.previous p,
+.source p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  margin-top: 10px;
+  padding: 10px;
+
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.source strong {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.card button:disabled,
+.checkbox:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
