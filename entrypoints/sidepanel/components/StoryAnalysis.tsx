@@ -1,5 +1,3 @@
-import { useEffect, useMemo, useState } from "react";
-
 import {
   Sparkles,
   LoaderCircle,
@@ -14,27 +12,11 @@ import {
 
 import AnalysisNoteCard from "./AnalysisNoteCard";
 
-import type { ImportedChat, ChatMessage } from "../../../types/chat";
+import { useStoryAnalysis, type CommitAnalysis } from "../hooks/useStoryAnalysis";
 
-import type { AnalysisStats, ChatAnalysisHistory } from "../../../types/analysisHistory";
-
-import {
-  MAX_ANALYSIS_CHARACTERS,
-  type AnalysisContext,
-  type AnalysisMode,
-  type AnalyzedNote,
-  type StoryAnalysisResult,
-} from "../../../types/analysis";
+import type { ImportedChat } from "../../../types/chat";
 
 import type { Note } from "../types/note";
-
-import { getChatAnalysisHistory, getPendingMessages } from "../../../utils/analysisHistory";
-
-import { requestStoryAnalysis } from "../../../utils/aiService";
-
-import { createStoryPrompt } from "../../../utils/storyAnalysis";
-
-import { createAnalysisChunk, type AnalysisChunk } from "../../../utils/chunkMessages";
 
 import styles from "./StoryAnalysis.module.css";
 
@@ -42,380 +24,71 @@ interface StoryAnalysisProps {
   chat: ImportedChat;
   existingNotes: Note[];
   disabled?: boolean;
-
-  onCommit: (
-    drafts: AnalyzedNote[],
-    chat: ImportedChat,
-    summary: string,
-    skippedCount: number,
-  ) => Promise<string>;
-}
-
-interface PreparedAnalysis {
-  chat: ImportedChat;
-  context: AnalysisContext;
-  mode: AnalysisMode;
-  remainingMessages: number;
-  characterCount: number;
+  onCommit: CommitAnalysis;
 }
 
 function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: StoryAnalysisProps) {
-  const [history, setHistory] = useState<ChatAnalysisHistory | null>(null);
-
-  const [stats, setStats] = useState<AnalysisStats | null>(null);
-
-  const [pendingMessages, setPendingMessages] = useState<ChatMessage[]>([]);
-
-  const [checkedChat, setCheckedChat] = useState<ImportedChat | null>(null);
-
-  const [isChecking, setIsChecking] = useState(true);
-
-  const [checkFailed, setCheckFailed] = useState(false);
-
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-
-  const [isSaving, setIsSaving] = useState(false);
-
-  const [prepared, setPrepared] = useState<PreparedAnalysis | null>(null);
-
-  const [analyzedChat, setAnalyzedChat] = useState<ImportedChat | null>(null);
-
-  const [analyzedContext, setAnalyzedContext] = useState<AnalysisContext | null>(null);
-
-  const [result, setResult] = useState<StoryAnalysisResult | null>(null);
-
-  const [drafts, setDrafts] = useState<AnalyzedNote[]>([]);
-
-  const [selected, setSelected] = useState<boolean[]>([]);
-
-  // 현재 편집 중인 기록
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const [revision, setRevision] = useState(0);
-
-  const isBusy = isAnalyzing || isSaving;
-
-  const isStateReady = !isChecking && !checkFailed && checkedChat === chat;
-
-  const selectedCount = selected.filter(Boolean).length;
-
-  const hasInvalidDraft = drafts.some(
-    (note, index) => selected[index] && (!note.title.trim() || !note.content.trim()),
-  );
-
-  const createCount = drafts.filter(note => note.action === "create").length;
-
-  const updateCount = drafts.filter(note => note.action === "update").length;
-
-  // 분석 이력 및 신규 메시지 확인
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadAnalysisState = async () => {
-      setIsChecking(true);
-      setCheckFailed(false);
-
-      try {
-        const savedHistory = await getChatAnalysisHistory(chat.chatId);
-
-        const pending = await getPendingMessages(chat, savedHistory);
-
-        if (cancelled) return;
-
-        setHistory(savedHistory);
-        setStats(pending.stats);
-        setPendingMessages(pending.messages);
-        setCheckedChat(chat);
-      } catch {
-        if (!cancelled) {
-          setCheckFailed(true);
-          setStats(null);
-          setPendingMessages([]);
-          setCheckedChat(null);
-
-          setError("분석 이력을 불러오지 못했습니다.");
-        }
-      } finally {
-        if (!cancelled) {
-          setIsChecking(false);
-        }
-      }
-    };
-
-    void loadAnalysisState();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [chat, revision]);
-
-  // 현재 채팅방의 기존 기록
-  const referenceNotes = useMemo(() => {
-    return existingNotes
-      .filter(note => note.chatId === chat.chatId)
-      .map(note => ({
-        id: note.id,
-        category: note.category,
-        title: note.title,
-        content: note.content,
-        updatedAt: note.updatedAt,
-      }));
-  }, [existingNotes, chat.chatId]);
-
-  // 증분 분석용 참고 데이터
-  const incrementalContext = useMemo<AnalysisContext>(
-    () => ({
-      previousSummary: history?.summary ?? "",
-      existingNotes: referenceNotes,
-    }),
-    [history, referenceNotes],
-  );
-
-  // 다음 분석 구간 계산
-  const chunkPlan = useMemo<{
-    chunk: AnalysisChunk | null;
-    error: string;
-  }>(() => {
-    if (!isStateReady || pendingMessages.length === 0) {
-      return {
-        chunk: null,
-        error: "",
-      };
-    }
-
-    try {
-      const pendingChat: ImportedChat = {
-        ...chat,
-        messages: pendingMessages,
-      };
-
-      const chunk = createAnalysisChunk(pendingChat, incrementalContext);
-
-      return {
-        chunk,
-        error: "",
-      };
-    } catch (error) {
-      return {
-        chunk: null,
-
-        error: error instanceof Error ? error.message : "분석 구간을 구성하지 못했습니다.",
-      };
-    }
-  }, [chat, pendingMessages, incrementalContext, isStateReady]);
-
-  // 전체 재분석용 참고 데이터
-  const fullContext = useMemo<AnalysisContext>(
-    () => ({
-      previousSummary: "",
-      existingNotes: referenceNotes,
-    }),
-    [referenceNotes],
-  );
-
-  const fullAnalysisLength = useMemo(() => {
-    return createStoryPrompt(chat, fullContext).length;
-  }, [chat, fullContext]);
-
-  const isFullAnalysisTooLong = fullAnalysisLength > MAX_ANALYSIS_CHARACTERS;
-
-  // 분석 데이터 확정 및 외부 전송 안내
-  const prepareAnalysis = (mode: AnalysisMode) => {
-    if (disabled || isBusy || !isStateReady || prepared || result) {
-      return;
-    }
-
-    setError("");
-    setSuccess("");
-
-    // 증분 및 분할 분석
-    if (mode === "incremental") {
-      const chunk = chunkPlan.chunk;
-
-      if (!chunk) {
-        setError(chunkPlan.error || "분석할 새로운 대화가 없습니다.");
-
-        return;
-      }
-
-      setPrepared({
-        chat: {
-          ...chunk.chat,
-
-          messages: chunk.chat.messages.map(message => ({ ...message })),
-        },
-
-        context: incrementalContext,
-        mode,
-
-        remainingMessages: chunk.remainingMessages,
-
-        characterCount: chunk.characterCount,
-      });
-
-      return;
-    }
-
-    // 전체 재분석
-    if (chat.messages.length === 0) {
-      setError("분석할 대화가 없습니다.");
-      return;
-    }
-
-    if (isFullAnalysisTooLong) {
-      setError("전체 대화가 한 번에 재분석할 수 있는 길이를 초과했습니다.");
-
-      return;
-    }
-
-    setPrepared({
-      chat: {
-        ...chat,
-
-        messages: chat.messages.map(message => ({ ...message })),
-      },
-
-      context: fullContext,
-      mode,
-      remainingMessages: 0,
-      characterCount: fullAnalysisLength,
-    });
-  };
-
-  // 분석 결과 상태 초기화
-  const clearResult = () => {
-    setResult(null);
-    setDrafts([]);
-    setSelected([]);
-    setAnalyzedChat(null);
-    setAnalyzedContext(null);
-    setEditingIndex(null);
-  };
-
-  // 사용자 동의 이후 AI 요청
-  const handleAnalyze = async () => {
-    if (!prepared || disabled || isBusy) {
-      return;
-    }
-
-    const request = prepared;
-
-    setPrepared(null);
-    setIsAnalyzing(true);
-
-    setError("");
-    setSuccess("");
-
-    clearResult();
-
-    try {
-      const response = await requestStoryAnalysis(request.chat, request.context);
-
-      if (!response.success) {
-        setError(response.error);
-        return;
-      }
-
-      setResult(response.data);
-      setDrafts(response.data.notes);
-
-      setSelected(response.data.notes.map(() => true));
-
-      setAnalyzedChat(request.chat);
-      setAnalyzedContext(request.context);
-    } catch {
-      setError("스토리 분석 중 오류가 발생했습니다.");
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  // 기록 선택 여부 변경
-  const toggleNote = (index: number) => {
-    setSelected(previous => previous.map((value, i) => (i === index ? !value : value)));
-  };
-
-  // 기록 후보 수정
-  const updateDraft = (
-    index: number,
-    changes: Pick<AnalyzedNote, "category" | "title" | "content">,
-  ) => {
-    setDrafts(previous =>
-      previous.map((note, i) => (i === index ? { ...note, ...changes } : note)),
-    );
-
-    setEditingIndex(null);
-  };
-
-  // 분석 결과 및 이력 저장
-  const handleSave = async () => {
-    if (
-      disabled ||
-      isBusy ||
-      !result ||
-      !analyzedChat ||
-      hasInvalidDraft ||
-      editingIndex !== null
-    ) {
-      return;
-    }
-
-    if (selectedCount < drafts.length) {
-      const confirmed = window.confirm(
-        "선택하지 않은 기록은 저장하지 않습니다. 검토를 완료하면 이번 분석 구간의 대화는 분석 완료로 처리될 수 있습니다. 계속할까요?",
-      );
-
-      if (!confirmed) return;
-    }
-
-    setIsSaving(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const selectedDrafts = drafts.filter((_, index) => selected[index]);
-
-      // 실제 분석한 구간만 저장
-      const message = await onCommit(
-        selectedDrafts,
-        analyzedChat,
-        result.summary,
-        result.skippedCount,
-      );
-
-      setSuccess(message);
-
-      clearResult();
-
-      setCheckedChat(null);
-      setIsChecking(true);
-
-      setRevision(previous => previous + 1);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "기록을 저장하지 못했습니다.");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // 분석 결과 취소
-  const handleCancel = () => {
-    if (isBusy) return;
-
-    const confirmed = window.confirm("현재 분석 결과를 저장하지 않고 닫을까요?");
-
-    if (!confirmed) return;
-
-    clearResult();
-    setError("");
-  };
-
-  const progress = stats && stats.total > 0 ? Math.round((stats.analyzed / stats.total) * 100) : 0;
-
-  const nextChunk = chunkPlan.chunk;
+  const {
+    // 분석 이력 및 진행 상태
+    history,
+    stats,
+    progress,
+    pendingCount,
+
+    isChecking,
+    checkFailed,
+    isAnalyzing,
+    isSaving,
+    isBusy,
+
+    // 실행 가능 여부
+    canAnalyzeIncremental,
+    canAnalyzeFull,
+    canSave,
+
+    // 분할 분석
+    nextChunk,
+    chunkError,
+    isFullAnalysisTooLong,
+
+    // 분석 요청 및 결과
+    prepared,
+    analyzedChat,
+    analyzedContext,
+    result,
+
+    // 기록 후보
+    drafts,
+    selected,
+    selectedCount,
+    editingIndex,
+    createCount,
+    updateCount,
+
+    // 사용자 안내
+    error,
+    success,
+
+    // 분석 관련 함수
+    refreshHistory,
+    prepareAnalysis,
+    cancelPreparation,
+    handleAnalyze,
+    handleSave,
+    handleCancel,
+
+    // 기록 후보 관리 함수
+    toggleNote,
+    toggleAllNotes,
+    startEdit,
+    cancelEdit,
+    updateDraft,
+  } = useStoryAnalysis({
+    chat,
+    existingNotes,
+    disabled,
+    onCommit,
+  });
 
   return (
     <section className={styles.container}>
@@ -476,10 +149,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
         <button
           type="button"
           className={styles.cancelButton}
-          onClick={() => {
-            setError("");
-            setRevision(previous => previous + 1);
-          }}
+          onClick={refreshHistory}
           disabled={isBusy}
         >
           <RefreshCw size={16} />
@@ -487,7 +157,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
         </button>
       )}
 
-      {/* 기존 누적 줄거리 */}
+      {/* 이전 누적 줄거리 */}
       {history?.summary && (
         <details className={styles.previousSummary}>
           <summary>이전까지의 줄거리</summary>
@@ -539,21 +209,23 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
       )}
 
       {/* 분할 구간 구성 실패 */}
-      {chunkPlan.error && !result && (
+      {chunkError && !result && (
         <div className={styles.warning} role="alert">
           <AlertCircle size={16} />
-          <span>{chunkPlan.error}</span>
+
+          <span>{chunkError}</span>
         </div>
       )}
 
       {/* 분석 결과 검토 중에는 분석 버튼 숨김 */}
       {!result && (
         <>
+          {/* 증분 및 분할 분석 */}
           <button
             type="button"
             className={styles.analyzeButton}
             onClick={() => prepareAnalysis("incremental")}
-            disabled={disabled || isBusy || !isStateReady || Boolean(prepared) || !nextChunk}
+            disabled={!canAnalyzeIncremental}
           >
             {isAnalyzing ? (
               <LoaderCircle size={18} className={styles.spinner} />
@@ -563,27 +235,23 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
 
             {isAnalyzing
               ? "이야기를 분석하는 중..."
-              : nextChunk
-                ? nextChunk.isChunked
-                  ? `다음 대화 ${nextChunk.includedMessages}개 분석`
-                  : `신규·변경 대화 ${nextChunk.includedMessages}개 분석`
-                : pendingMessages.length > 0
-                  ? "분석할 대화 확인 필요"
-                  : "새롭게 분석할 대화 없음"}
+              : isChecking
+                ? "분석 이력 확인 중..."
+                : nextChunk
+                  ? nextChunk.isChunked
+                    ? `다음 대화 ${nextChunk.includedMessages}개 분석`
+                    : `신규·변경 대화 ${nextChunk.includedMessages}개 분석`
+                  : pendingCount > 0
+                    ? "분석할 대화 확인 필요"
+                    : "새롭게 분석할 대화 없음"}
           </button>
 
+          {/* 전체 재분석 */}
           <button
             type="button"
             className={styles.cancelButton}
             onClick={() => prepareAnalysis("full")}
-            disabled={
-              disabled ||
-              isBusy ||
-              !isStateReady ||
-              Boolean(prepared) ||
-              chat.messages.length === 0 ||
-              isFullAnalysisTooLong
-            }
+            disabled={!canAnalyzeFull}
           >
             <RefreshCw size={16} />
             전체 대화 다시 분석
@@ -656,7 +324,12 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
             동의하고 분석하기
           </button>
 
-          <button type="button" className={styles.cancelButton} onClick={() => setPrepared(null)}>
+          <button
+            type="button"
+            className={styles.cancelButton}
+            onClick={cancelPreparation}
+            disabled={isBusy}
+          >
             취소
           </button>
         </div>
@@ -666,6 +339,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
       {error && !result && (
         <div className={styles.error} role="alert">
           <AlertCircle size={16} />
+
           <span>{error}</span>
         </div>
       )}
@@ -674,6 +348,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
       {success && (
         <div className={styles.success} role="status">
           <CheckCircle2 size={16} />
+
           <span>{success}</span>
         </div>
       )}
@@ -706,6 +381,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
             AI의 분석이 실제 이야기와 다를 수 있습니다. 반영하기 전에 내용을 확인해 주세요.
           </p>
 
+          {/* 일부 기록 검증 실패 */}
           {result.skippedCount > 0 && (
             <div className={styles.warning} role="alert">
               <AlertCircle size={16} />
@@ -717,7 +393,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
             </div>
           )}
 
-          {/* 누적 줄거리: 기본 접힘 */}
+          {/* 누적 줄거리 */}
           <details className={styles.previousSummary}>
             <summary>누적 줄거리 요약</summary>
 
@@ -731,21 +407,13 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
             </span>
 
             {drafts.length > 0 && (
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={() => {
-                  const shouldSelect = selectedCount !== drafts.length;
-
-                  setSelected(drafts.map(() => shouldSelect));
-                }}
-              >
+              <button type="button" disabled={isBusy} onClick={toggleAllNotes}>
                 {selectedCount === drafts.length ? "전체 해제" : "전체 선택"}
               </button>
             )}
           </div>
 
-          {/* 분리된 분석 결과 카드 */}
+          {/* 분석 결과 카드 */}
           {drafts.map((note, index) => {
             const target = analyzedContext?.existingNotes.find(
               item => item.id === note.targetNoteId,
@@ -762,13 +430,14 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
                 canEdit={editingIndex === null}
                 disabled={isBusy}
                 onToggle={() => toggleNote(index)}
-                onStartEdit={() => setEditingIndex(index)}
-                onCancelEdit={() => setEditingIndex(null)}
+                onStartEdit={() => startEdit(index)}
+                onCancelEdit={cancelEdit}
                 onApplyEdit={changes => updateDraft(index, changes)}
               />
             );
           })}
 
+          {/* 기록이 없는 정상 응답 */}
           {drafts.length === 0 && (
             <p className={styles.description}>
               새로 생성하거나 갱신할 기록이 없습니다. 분석 이력과 줄거리만 저장할 수 있습니다.
@@ -780,6 +449,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
             {error && (
               <div className={styles.error} role="alert">
                 <AlertCircle size={16} />
+
                 <span>{error}</span>
               </div>
             )}
@@ -796,7 +466,7 @@ function StoryAnalysis({ chat, existingNotes, disabled = false, onCommit }: Stor
               type="button"
               className={styles.analyzeButton}
               onClick={handleSave}
-              disabled={disabled || isBusy || hasInvalidDraft || editingIndex !== null}
+              disabled={!canSave}
             >
               {isSaving ? (
                 <LoaderCircle size={17} className={styles.spinner} />
