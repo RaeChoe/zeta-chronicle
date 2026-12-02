@@ -424,7 +424,7 @@ export async function analyzeStory(
 
     maxOutputTokens: 8192,
 
-    timeout: 25000,
+    timeout: 120000,
   });
 
   return parseStoryAnalysis(raw, chat, context);
