@@ -121,6 +121,7 @@ export function useStoryLibrary(notes: Note[]) {
         next[chat.chatId] = {
           chatId: chat.chatId,
           title: chat.title,
+
           updatedAt: Math.max(saved?.updatedAt ?? 0, chat.capturedAt),
         };
       });
@@ -165,10 +166,11 @@ export function useStoryLibrary(notes: Note[]) {
       if (story) {
         story.noteCount++;
       } else {
-        // 기존 기록만 남아 있는 채팅방
         storyMap.set(note.chatId, {
           id: note.chatId,
+
           title: `이야기 ${note.chatId.slice(0, 8)}`,
+
           noteCount: 1,
         });
       }
@@ -215,12 +217,16 @@ export function useStoryLibrary(notes: Note[]) {
   const selectedStoryInfo = stories.find(story => story.id === selectedStory);
 
   return {
+    // 타임라인에서 사용할 수집 대화
+    chats,
+
     stories,
     selectedStory,
     selectedStoryInfo,
     setSelectedStory,
     isLoaded,
     loadFailed,
+
     storageError: libraryError || selectionError || chatLoadError,
   };
 }

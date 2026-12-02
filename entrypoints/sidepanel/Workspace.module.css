@@ -1,0 +1,340 @@
+/* 화면 레이아웃 */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* 숨겨진 화면의 상태는 유지하되
+   실제 화면에서는 표시하지 않음 */
+
+.panel[hidden] {
+  display: none;
+}
+
+/* 최상위 화면 전환 */
+
+.workspaceTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 8px;
+}
+
+.workspaceTab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  min-width: 0;
+  padding: 12px 6px;
+
+  border: 1px solid var(--border);
+  border-radius: 9px;
+
+  background: var(--surface);
+  color: var(--muted);
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.workspaceTab svg {
+  flex-shrink: 0;
+}
+
+.workspaceTab:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.workspaceTab[data-active="true"] {
+  border-color: var(--accent);
+  background: rgba(167, 139, 250, 0.1);
+  color: var(--accent);
+}
+
+.workspaceTab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 수집 화면에서 도감으로 이동 */
+
+.libraryShortcut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 14px;
+
+  border: 1px solid var(--border);
+  border-radius: 10px;
+
+  background: var(--surface);
+  color: var(--text);
+
+  text-align: left;
+  cursor: pointer;
+}
+
+.libraryShortcut:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.libraryShortcut > svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.libraryShortcut > svg:last-child {
+  color: var(--muted);
+}
+
+.libraryShortcut:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.shortcutText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+
+.shortcutText strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shortcutText span {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* 도감 카테고리 */
+
+.categoryTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  gap: 6px;
+}
+
+.categoryTab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  min-width: 0;
+  padding: 12px 3px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  background: var(--surface);
+  color: var(--muted);
+
+  font-family: inherit;
+  font-size: 11px;
+
+  cursor: pointer;
+}
+
+.categoryTab svg {
+  color: var(--accent);
+}
+
+.categoryTab:hover {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.categoryTab[data-active="true"] {
+  background: var(--accent);
+  color: var(--background);
+  font-weight: 600;
+}
+
+.categoryTab[data-active="true"] svg {
+  color: var(--background);
+}
+
+/* 도감 공통 헤더 */
+
+.libraryHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.libraryHeading svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.libraryHeading h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.libraryHeading h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.libraryDescription {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.libraryList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 타임라인 */
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.timelineList {
+  display: flex;
+  flex-direction: column;
+
+  padding: 0;
+  margin: 0;
+
+  list-style: none;
+}
+
+.timelineItem {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  padding: 0 0 20px 22px;
+}
+
+/* 타임라인 연결선 */
+
+.timelineItem:not(:last-child)::before {
+  position: absolute;
+
+  top: 10px;
+  bottom: -10px;
+  left: 5px;
+
+  width: 1px;
+
+  background: var(--border);
+
+  content: "";
+}
+
+/* 타임라인 지점 */
+
+.timelineDot {
+  position: absolute;
+
+  top: 6px;
+  left: 0;
+
+  width: 11px;
+  height: 11px;
+
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+
+  background: var(--background);
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+.timelineItem:last-child {
+  padding-bottom: 0;
+}
+
+.timelineContent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.timelinePosition {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* 순서를 확인할 수 없는 기록 */
+
+.unordered {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.unordered .libraryHeading svg {
+  color: var(--muted);
+}
+
+/* 빈 타임라인 */
+
+.timelineEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 12px;
+  min-height: 220px;
+  padding: 24px 8px;
+
+  color: var(--muted);
+  text-align: center;
+}
+
+.timelineEmpty h3 {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.timelineEmpty p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* 키보드 접근성 */
+
+.workspaceTab:focus-visible,
+.categoryTab:focus-visible,
+.libraryShortcut:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
