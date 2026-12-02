@@ -4,6 +4,7 @@ import { TEST_AI_CONNECTION, type AIConnectionResult } from "../types/ai";
 
 import {
   ANALYZE_STORY,
+  type AnalysisContext,
   type AnalyzeStoryRequest,
   type AnalyzeStoryResponse,
 } from "../types/analysis";
@@ -34,11 +35,15 @@ export async function testAIConnection(): Promise<AIConnectionResult> {
 }
 
 // AI 스토리 분석 요청
-export async function requestStoryAnalysis(chat: ImportedChat): Promise<AnalyzeStoryResponse> {
+export async function requestStoryAnalysis(
+  chat: ImportedChat,
+  context: AnalysisContext,
+): Promise<AnalyzeStoryResponse> {
   try {
     const request: AnalyzeStoryRequest = {
       type: ANALYZE_STORY,
       chat,
+      context,
     };
 
     const response: AnalyzeStoryResponse = await browser.runtime.sendMessage(request);

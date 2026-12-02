@@ -16,14 +16,30 @@ import StoryAnalysis from "./StoryAnalysis";
 
 import type { Note } from "../types/note";
 
+import type { ImportedChat } from "../../../types/chat";
+
+import type { AnalyzedNote } from "../../../types/analysis";
+
 import styles from "./ChatImport.module.css";
 
 interface ChatImportProps {
-  onSaveNotes: (notes: Note[]) => void;
+  existingNotes: Note[];
+
   analysisDisabled?: boolean;
+
+  onCommitAnalysis: (
+    drafts: AnalyzedNote[],
+    chat: ImportedChat,
+    summary: string,
+    skippedCount: number,
+  ) => Promise<string>;
 }
 
-function ChatImport({ onSaveNotes, analysisDisabled = false }: ChatImportProps) {
+function ChatImport({
+  existingNotes,
+  onCommitAnalysis,
+  analysisDisabled = false,
+}: ChatImportProps) {
   const {
     chat,
     isLoaded,
@@ -43,7 +59,9 @@ function ChatImport({ onSaveNotes, analysisDisabled = false }: ChatImportProps) 
   const aiCount = (chat?.messages.length ?? 0) - userCount;
 
   const handleReset = () => {
-    const confirmed = window.confirm("현재 이야기의 수집 데이터를 초기화할까요?");
+    const confirmed = window.confirm(
+      "현재 이야기의 수집 데이터를 초기화할까요? 저장한 기록과 분석 이력은 유지됩니다.",
+    );
 
     if (confirmed) {
       reset();
@@ -189,11 +207,12 @@ function ChatImport({ onSaveNotes, analysisDisabled = false }: ChatImportProps) 
             수집 데이터 초기화
           </button>
 
-          {/* AI 스토리 분석 */}
+          {/* 증분 AI 스토리 분석 */}
           <StoryAnalysis
             key={chat.chatId}
             chat={chat}
-            onSaveNotes={onSaveNotes}
+            existingNotes={existingNotes}
+            onCommit={onCommitAnalysis}
             disabled={isLoading || isCollecting || loadFailed || analysisDisabled}
           />
         </>

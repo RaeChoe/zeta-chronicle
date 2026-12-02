@@ -7,6 +7,73 @@
   border-top: 1px solid var(--border);
 }
 
+.analysisHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.analysisHeading svg {
+  color: var(--accent);
+}
+
+/* 분석 현황 */
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.stat strong {
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.stat span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.completed {
+  color: #8dd7c5;
+}
+
+.pending {
+  color: var(--accent);
+}
+
+.changed {
+  color: #e5bf83;
+}
+
+.progressTrack {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--border);
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 20px;
+  background: #8dd7c5;
+  transition: width 0.2s ease;
+}
+
+/* 버튼 */
+
 .analyzeButton,
 .cancelButton {
   display: flex;
@@ -31,20 +98,20 @@
   filter: brightness(1.1);
 }
 
-.analyzeButton:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .cancelButton {
   border: 1px solid var(--border);
   background: transparent;
   color: var(--muted);
 }
 
-.cancelButton:hover {
+.cancelButton:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--accent);
+}
+
+.container button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .description {
@@ -117,25 +184,28 @@
   cursor: pointer;
 }
 
-.closeButton:hover {
+.closeButton:hover:not(:disabled) {
   color: var(--accent);
 }
 
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+/* 누적 줄거리 */
+
+.previousSummary {
   padding: 14px;
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--background);
 }
 
-.summary h4 {
-  font-size: 12px;
+.previousSummary summary {
   color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.summary p {
+.previousSummary p {
+  margin-top: 12px;
   font-size: 13px;
   line-height: 1.8;
   white-space: pre-wrap;
@@ -146,6 +216,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   color: var(--muted);
 }
@@ -176,6 +247,27 @@
   border-color: var(--accent);
 }
 
+.actionLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.actionLabel[data-action="create"] {
+  background: #233d39;
+  color: #8dd7c5;
+}
+
+.actionLabel[data-action="update"] {
+  background: #443725;
+  color: #e5bf83;
+}
+
 .noteTop {
   display: flex;
   align-items: center;
@@ -198,6 +290,39 @@
   accent-color: var(--accent);
   cursor: pointer;
 }
+
+/* 갱신 전 기록 */
+
+.beforeNote {
+  padding: 10px;
+  border-left: 2px solid #e5bf83;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.beforeNote summary {
+  font-size: 12px;
+  color: #e5bf83;
+  cursor: pointer;
+}
+
+.beforeNote strong {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.beforeNote p {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 기록 편집 */
 
 .titleInput,
 .contentInput {
@@ -228,7 +353,7 @@
   border-color: var(--accent);
 }
 
-/* 분석 근거 */
+/* 근거 대화 */
 
 .sources {
   font-size: 11px;
@@ -262,10 +387,11 @@
   overflow-wrap: anywhere;
 }
 
-/* 성공 및 오류 */
+/* 결과 안내 */
 
 .error,
-.success {
+.success,
+.warning {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -285,12 +411,18 @@
   color: #8dd7c5;
 }
 
+.warning {
+  background: #443725;
+  color: #e5bf83;
+}
+
 .error svg,
-.success svg {
+.success svg,
+.warning svg {
   flex-shrink: 0;
 }
 
-/* 로딩 */
+/* 로딩 애니메이션 */
 
 .spinner {
   animation: spin 1s linear infinite;
@@ -305,5 +437,9 @@
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;
+  }
+
+  .progressFill {
+    transition: none;
   }
 }

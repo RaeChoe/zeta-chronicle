@@ -10,7 +10,7 @@ export const DEFAULT_AI_SETTINGS: AISettings = {
   apiKey: "",
 };
 
-export const GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_MODEL = "gemini-3.8-flash";
 
 export const TEST_AI_CONNECTION = "TEST_AI_CONNECTION";
 
