@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Dispatch, SetStateAction } from "react";
 
 import { getStorage, setStorage } from "../../../utils/storage";
 
 export function useLocalStorage<T>(key: string, initialValue: T) {
-  const [value, setValue] = useState<T>(initialValue);
+  const [value, setValueState] = useState<T>(initialValue);
 
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -15,28 +15,50 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
 
   const initialValueRef = useRef(initialValue);
 
-  // 저장 요청 순서 관리
+  const valueRef = useRef(initialValue);
+
+  const readyKeyRef = useRef<string | null>(null);
+
+  const generationRef = useRef(0);
+
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  // 최초 저장 데이터 불러오기
+  // 초기 조회는 저장 요청을 발생시키지 않음
   useEffect(() => {
-    let cancelled = false;
+    const generation = ++generationRef.current;
+
+    readyKeyRef.current = null;
+
+    setLoadedKey(null);
+    setLoadFailed(false);
+    setStorageError("");
 
     const load = async () => {
       try {
-        const storedValue = await getStorage<T>(key, initialValueRef.current);
+        // 이전에 예약된 저장이 있으면 완료 후 조회
+        await writeQueueRef.current;
 
-        if (!cancelled) {
-          setValue(storedValue);
+        const stored = await getStorage<T>(key, initialValueRef.current);
+
+        if (generationRef.current !== generation) {
+          return;
         }
+
+        valueRef.current = stored;
+        setValueState(stored);
+
+        readyKeyRef.current = key;
       } catch {
-        if (!cancelled) {
-          setLoadFailed(true);
-          setStorageError("저장된 데이터를 불러오지 못했습니다.");
+        if (generationRef.current !== generation) {
+          return;
         }
+
+        setLoadFailed(true);
+
+        setStorageError("저장된 데이터를 불러오지 못했습니다.");
       } finally {
-        if (!cancelled) {
-          setIsLoaded(true);
+        if (generationRef.current === generation) {
+          setLoadedKey(key);
         }
       }
     };
@@ -44,47 +66,72 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
     void load();
 
     return () => {
-      cancelled = true;
+      generationRef.current++;
+      readyKeyRef.current = null;
     };
   }, [key]);
 
-  // 값이 변경되면 Chrome Storage에 저장
-  useEffect(() => {
-    if (!isLoaded || loadFailed) return;
+  // 호출 즉시 최신 값을 계산하고 저장 큐에 등록
+  const setValue: Dispatch<SetStateAction<T>> = useCallback(
+    next => {
+      if (readyKeyRef.current !== key) {
+        return;
+      }
 
-    let cancelled = false;
+      const previous = valueRef.current;
 
-    writeQueueRef.current = writeQueueRef.current
-      .catch(() => {})
-      .then(async () => {
-        await setStorage(key, value);
-      })
-      .then(() => {
-        if (!cancelled) {
-          setStorageError("");
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setStorageError("데이터를 저장하지 못했습니다. 저장 공간을 확인해 주세요.");
+      const resolved = typeof next === "function" ? (next as (previous: T) => T)(previous) : next;
+
+      // 동일한 값이라면 저장하지 않음
+      if (Object.is(previous, resolved)) {
+        return;
+      }
+
+      valueRef.current = resolved;
+      setValueState(resolved);
+
+      const generation = generationRef.current;
+
+      writeQueueRef.current = writeQueueRef.current.then(async () => {
+        try {
+          await setStorage(key, resolved);
+
+          if (generationRef.current === generation) {
+            setStorageError("");
+          }
+        } catch {
+          if (generationRef.current === generation) {
+            setStorageError("데이터를 저장하지 못했습니다. 저장 공간을 확인해 주세요.");
+          }
         }
       });
+    },
+    [key],
+  );
 
-    return () => {
-      cancelled = true;
-    };
-  }, [key, value, isLoaded, loadFailed]);
+  // 외부 저장이 성공한 값을 화면에만 반영
+  // 해당 키에 setValue로 예약한 쓰기가
+  // 없는 경우에만 사용
+  const replaceStoredValue = useCallback(
+    (stored: T) => {
+      if (readyKeyRef.current !== key) {
+        return;
+      }
 
-  const updateValue: Dispatch<SetStateAction<T>> = nextValue => {
-    if (!isLoaded || loadFailed) return;
+      valueRef.current = stored;
+      setValueState(stored);
 
-    setValue(nextValue);
-  };
+      setStorageError("");
+    },
+    [key],
+  );
 
   return {
     value,
-    setValue: updateValue,
-    isLoaded,
+    setValue,
+    replaceStoredValue,
+
+    isLoaded: loadedKey === key,
     loadFailed,
     storageError,
   };
