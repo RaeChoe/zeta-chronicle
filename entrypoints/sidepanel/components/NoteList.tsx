@@ -1,15 +1,18 @@
 import { BookOpen } from "lucide-react";
 
 import NoteCard from "./NoteCard";
+
 import type { Note } from "../types/note";
+
 import styles from "../App.module.css";
 
 interface NoteListProps {
   notes: Note[];
   hasNotes: boolean;
+  onOpenNote: (id: string) => void;
 }
 
-function NoteList({ notes, hasNotes }: NoteListProps) {
+function NoteList({ notes, hasNotes, onOpenNote }: NoteListProps) {
   if (notes.length === 0) {
     return (
       <main className={styles.content}>
@@ -37,7 +40,7 @@ function NoteList({ notes, hasNotes }: NoteListProps) {
   return (
     <main className={styles.noteList}>
       {notes.map(note => (
-        <NoteCard key={note.id} note={note} />
+        <NoteCard key={note.id} note={note} onOpen={() => onOpenNote(note.id)} />
       ))}
     </main>
   );

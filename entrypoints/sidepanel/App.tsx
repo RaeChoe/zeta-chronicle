@@ -6,6 +6,7 @@ import SearchBar from "./components/SearchBar";
 import CategoryTabs from "./components/CategoryTabs";
 import NoteList from "./components/NoteList";
 import NoteForm from "./components/NoteForm";
+import NoteDetail from "./components/NoteDetail";
 import ChatImport from "./components/ChatImport";
 import Settings from "./components/Settings";
 import StorySelector from "./components/StorySelector";
@@ -21,7 +22,7 @@ import type { Note, NoteFormData, FilterCategory } from "./types/note";
 
 import styles from "./App.module.css";
 
-type View = "main" | "writing" | "settings";
+type View = "main" | "writing" | "settings" | "detail" | "editing";
 
 function App() {
   const [category, setCategory] = useState<FilterCategory>("전체");
@@ -29,6 +30,9 @@ function App() {
   const [search, setSearch] = useState("");
 
   const [view, setView] = useState<View>("main");
+
+  // 현재 선택한 기록 ID
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
 
   // Chrome Storage 기반 기록 관리
   const {
@@ -49,6 +53,55 @@ function App() {
     loadFailed: storiesLoadFailed,
     storageError: storiesStorageError,
   } = useStoryLibrary(notes);
+
+  // 현재 선택한 기록 조회
+  const selectedNote = notes.find(note => note.id === selectedNoteId);
+
+  // 기록 상세 화면 열기
+  const handleOpenNote = (id: string) => {
+    setSelectedNoteId(id);
+    setView("detail");
+  };
+
+  // 기록 상세 화면 닫기
+  const handleCloseNote = () => {
+    setSelectedNoteId(null);
+    setView("main");
+  };
+
+  // 기존 기록 수정
+  const handleUpdateNote = (data: NoteFormData) => {
+    if (!isNotesLoaded || notesLoadFailed || !selectedNote) {
+      return;
+    }
+
+    const now = Date.now();
+
+    setNotes(previous =>
+      previous.map(note =>
+        note.id === selectedNote.id
+          ? {
+              ...note,
+              ...data,
+              updatedAt: now,
+            }
+          : note,
+      ),
+    );
+
+    setView("detail");
+  };
+
+  // 기존 기록 삭제
+  const handleDeleteNote = () => {
+    if (!isNotesLoaded || notesLoadFailed || !selectedNote) {
+      return;
+    }
+
+    setNotes(previous => previous.filter(note => note.id !== selectedNote.id));
+
+    handleCloseNote();
+  };
 
   // 도감 변경
   const handleStoryChange = (storyId: string) => {
@@ -153,6 +206,48 @@ function App() {
     );
   }
 
+  // 기록 상세 및 수정 화면
+  if (view === "detail" || view === "editing") {
+    return (
+      <div className={styles.container}>
+        {notesStorageError && (
+          <p className={styles.storageError} role="alert">
+            {notesStorageError}
+          </p>
+        )}
+
+        {!selectedNote ? (
+          <>
+            <p>기록을 찾을 수 없습니다.</p>
+
+            <button type="button" className={styles.addButton} onClick={handleCloseNote}>
+              목록으로 돌아가기
+            </button>
+          </>
+        ) : view === "editing" ? (
+          <NoteForm
+            key={selectedNote.id}
+            initialNote={selectedNote}
+            onSave={handleUpdateNote}
+            onCancel={() => setView("detail")}
+            disabled={notesLoadFailed}
+          />
+        ) : (
+          <NoteDetail
+            note={selectedNote}
+            storyTitle={
+              stories.find(story => story.id === selectedNote.chatId)?.title ?? "미분류 기록"
+            }
+            onBack={handleCloseNote}
+            onEdit={() => setView("editing")}
+            onDelete={handleDeleteNote}
+            disabled={notesLoadFailed}
+          />
+        )}
+      </div>
+    );
+  }
+
   // 설정 화면
   if (view === "settings") {
     return (
@@ -173,7 +268,11 @@ function App() {
             : (selectedStoryInfo?.title ?? "미분류 기록")}
         </p>
 
-        <NoteForm onSave={handleAddNote} onCancel={() => setView("main")} />
+        <NoteForm
+          onSave={handleAddNote}
+          onCancel={() => setView("main")}
+          disabled={notesLoadFailed || storiesLoadFailed}
+        />
       </div>
     );
   }
@@ -221,7 +320,11 @@ function App() {
       </p>
 
       {/* 기록 목록 */}
-      <NoteList notes={filteredNotes} hasNotes={storyNotes.length > 0} />
+      <NoteList
+        notes={filteredNotes}
+        hasNotes={storyNotes.length > 0}
+        onOpenNote={handleOpenNote}
+      />
 
       <footer className={styles.footer}>
         <button
