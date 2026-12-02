@@ -1,8 +1,8 @@
 {
-  "name": "wxt-react-starter",
-  "version": "0.0.0",
+  "name": "zeta-chronicle",
+  "version": "1.0.0",
   "private": true,
-  "description": "manifest.json description",
+  "description": "장기 캐릭터 채팅을 위한 AI 기반 스토리 도감",
   "type": "module",
   "scripts": {
     "dev": "wxt",
