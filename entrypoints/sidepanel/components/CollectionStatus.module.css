@@ -1,0 +1,87 @@
+.container {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  min-width: 0;
+  padding: 10px 12px;
+
+  border: 1px solid #49796d;
+  border-radius: 9px;
+
+  background: #233d39;
+  color: #8dd7c5;
+}
+
+.radio {
+  flex-shrink: 0;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+
+  min-width: 0;
+}
+
+.info strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  color: #b3d3cb;
+  font-size: 11px;
+}
+
+.stopButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 5px;
+
+  padding: 7px 10px;
+
+  border: 1px solid #49796d;
+  border-radius: 6px;
+
+  background: transparent;
+  color: #8dd7c5;
+
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stopButton:hover {
+  background: rgba(141, 215, 197, 0.12);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio {
+    animation: none;
+  }
+}

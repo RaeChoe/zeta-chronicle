@@ -14,21 +14,18 @@ import ChatImport from "./components/ChatImport";
 import Settings from "./components/Settings";
 import StorySelector from "./components/StorySelector";
 import StoryTimeline from "./components/StoryTimeline";
+import CollectionStatus from "./components/CollectionStatus";
 
 import { useLocalStorage } from "./hooks/useLocalStorage";
-
 import { useStoryLibrary } from "./hooks/useStoryLibrary";
+import { useChatCollector } from "./hooks/useChatCollector";
 
 import { getStorage, STORAGE_KEYS } from "../../utils/storage";
-
 import { buildAnalysisHistory } from "../../utils/analysisHistory";
-
 import { mergeAnalyzedNotes } from "../../utils/mergeAnalyzedNotes";
 
 import { ALL_STORIES, UNASSIGNED_STORY } from "../../types/story";
-
 import type { ImportedChat } from "../../types/chat";
-
 import type { AnalyzedNote } from "../../types/analysis";
 
 import type { Note, NoteFormData, FilterCategory } from "./types/note";
@@ -55,6 +52,9 @@ function App() {
   const [isCommitting, setIsCommitting] = useState(false);
 
   const commitLockRef = useRef(false);
+
+  // 전역 자동·수동 대화 수집 상태
+  const collector = useChatCollector();
 
   // Chrome Storage 기반 기록 관리
   const {
@@ -327,8 +327,11 @@ function App() {
 
   return (
     <div className={styles.container}>
+      {/* 전역 자동 수집 상태 */}
+      <CollectionStatus isCollecting={collector.isCollecting} onStop={collector.stopAutoCollect} />
+
       {/* 메인 화면
-          화면 전환 시에도 언마운트하지 않음 */}
+        화면 전환 시에도 언마운트하지 않음 */}
       <div className={workspaceStyles.panel} hidden={view !== "main"}>
         <Header
           onSettingsClick={
@@ -389,8 +392,14 @@ function App() {
           aria-label="스토리 수집 및 분석"
         >
           <ChatImport
+            collector={collector}
             existingNotes={notes}
             onCommitAnalysis={handleCommitAnalysis}
+            onOpenSettings={() => {
+              if (!commitLockRef.current) {
+                setView("settings");
+              }
+            }}
             analysisDisabled={notesLoadFailed || storiesLoadFailed || Boolean(notesStorageError)}
           />
 
