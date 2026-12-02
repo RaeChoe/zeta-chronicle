@@ -1,4 +1,9 @@
-import { GEMINI_MODEL, type AIConnectionResult } from "../types/ai";
+import {
+  DEFAULT_GEMINI_MODEL,
+  isGeminiModel,
+  type GeminiModel,
+  type AIConnectionResult,
+} from "../types/ai";
 
 const BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -22,6 +27,7 @@ interface GeminiResponse {
 
 // 생성 요청 옵션
 interface GenerateOptions {
+  model?: GeminiModel;
   systemInstruction?: string;
   responseJsonSchema?: Record<string, unknown>;
   maxOutputTokens?: number;
@@ -38,6 +44,7 @@ export class GeminiError extends Error {
   }
 }
 
+// HTTP 상태 코드별 오류 메시지
 function getErrorMessage(status: number): string {
   switch (status) {
     case 400:
@@ -50,10 +57,10 @@ function getErrorMessage(status: number): string {
       return "API 접근 권한이 없습니다. API 키 및 프로젝트 설정을 확인해 주세요.";
 
     case 404:
-      return "사용할 수 없는 AI 모델입니다.";
+      return "선택한 AI 모델을 사용할 수 없습니다. 설정에서 다른 모델을 선택해 주세요.";
 
     case 429:
-      return "API 사용량 또는 요청 한도를 초과했습니다.";
+      return "API 사용량 또는 요청 한도를 초과했습니다. 모델의 할당량 및 결제 설정을 확인해 주세요.";
 
     case 500:
     case 502:
@@ -66,6 +73,7 @@ function getErrorMessage(status: number): string {
   }
 }
 
+// Gemini 텍스트 생성
 export async function generateGeminiText(
   apiKey: string,
   prompt: string,
@@ -75,7 +83,14 @@ export async function generateGeminiText(
     throw new GeminiError("등록된 API 키가 없습니다.");
   }
 
-  const url = `${BASE_URL}/models/${GEMINI_MODEL}:generateContent`;
+  const model = options.model ?? DEFAULT_GEMINI_MODEL;
+
+  // 허용된 모델인지 확인
+  if (!isGeminiModel(model)) {
+    throw new GeminiError("지원하지 않는 AI 모델입니다.");
+  }
+
+  const url = `${BASE_URL}/models/${model}:generateContent`;
 
   const controller = new AbortController();
 
@@ -93,14 +108,16 @@ export async function generateGeminiText(
       },
 
       body: JSON.stringify({
-        // AI가 따라야 할 시스템 지침
         ...(options.systemInstruction && {
           systemInstruction: {
-            parts: [{ text: options.systemInstruction }],
+            parts: [
+              {
+                text: options.systemInstruction,
+              },
+            ],
           },
         }),
 
-        // 실제 분석 대상 데이터
         contents: [
           {
             role: "user",
@@ -111,9 +128,9 @@ export async function generateGeminiText(
         generationConfig: {
           maxOutputTokens: options.maxOutputTokens ?? 256,
 
-          // JSON 구조가 지정된 경우 적용
           ...(options.responseJsonSchema && {
             responseMimeType: "application/json",
+
             responseJsonSchema: options.responseJsonSchema,
           }),
         },
@@ -122,6 +139,7 @@ export async function generateGeminiText(
       signal: controller.signal,
     });
 
+    // HTTP 오류 처리
     if (!response.ok) {
       throw new GeminiError(getErrorMessage(response.status), response.status);
     }
@@ -144,6 +162,7 @@ export async function generateGeminiText(
 
     const parts = candidate?.content?.parts ?? [];
 
+    // 추론 과정이 아닌 최종 응답 추출
     const text = parts
       .filter(part => !part.thought)
       .map(part => part.text ?? "")
@@ -170,15 +189,24 @@ export async function generateGeminiText(
   }
 }
 
-export async function testGeminiConnection(apiKey: string): Promise<AIConnectionResult> {
+// AI 연결 테스트
+export async function testGeminiConnection(
+  apiKey: string,
+  model: GeminiModel = DEFAULT_GEMINI_MODEL,
+): Promise<AIConnectionResult> {
   const startedAt = performance.now();
 
   try {
-    await generateGeminiText(apiKey, "Reply with only the word OK.", { maxOutputTokens: 256 });
+    await generateGeminiText(apiKey, "Reply with only the word OK.", {
+      model,
+      maxOutputTokens: 1024,
+    });
 
     return {
       success: true,
-      model: GEMINI_MODEL,
+
+      model,
+
       responseTime: Math.round(performance.now() - startedAt),
     };
   } catch (error) {

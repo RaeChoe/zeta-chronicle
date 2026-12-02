@@ -5,8 +5,10 @@ import { getStorage, STORAGE_KEYS } from "../utils/storage";
 import {
   DEFAULT_AI_SETTINGS,
   TEST_AI_CONNECTION,
+  resolveGeminiModel,
   type AISettings,
   type AIConnectionResult,
+  type GeminiModel,
 } from "../types/ai";
 
 import {
@@ -24,32 +26,43 @@ import { testGeminiConnection } from "../utils/geminiService";
 
 import { analyzeStory } from "../utils/storyAnalysis";
 
-// 저장된 API 키 조회
-async function getSavedApiKey(): Promise<string> {
+// 실제 AI 요청에 사용할 설정
+interface ResolvedAISettings {
+  apiKey: string;
+  model: GeminiModel;
+}
+
+// 저장된 API 키 및 모델 조회
+async function getSavedAISettings(): Promise<ResolvedAISettings> {
   const settings = await getStorage<AISettings>(STORAGE_KEYS.AI_SETTINGS, DEFAULT_AI_SETTINGS);
 
   if (typeof settings.apiKey !== "string" || !settings.apiKey.trim()) {
     throw new Error("먼저 설정에서 Gemini API 키를 등록해 주세요.");
   }
 
-  return settings.apiKey;
+  return {
+    apiKey: settings.apiKey.trim(),
+
+    model: resolveGeminiModel(settings.model),
+  };
 }
 
 // API 연결 테스트
 async function handleTestAIConnection(): Promise<AIConnectionResult> {
   try {
-    const apiKey = await getSavedApiKey();
+    const settings = await getSavedAISettings();
 
-    return await testGeminiConnection(apiKey);
+    return await testGeminiConnection(settings.apiKey, settings.model);
   } catch (error) {
     return {
       success: false,
+
       error: error instanceof Error ? error.message : "AI 설정을 확인하지 못했습니다.",
     };
   }
 }
 
-// 분석 요청의 대화 데이터 검증
+// 분석 요청 대화 검증
 function isValidChat(value: unknown): value is ImportedChat {
   if (!value || typeof value !== "object") {
     return false;
@@ -103,7 +116,7 @@ function isValidContext(value: unknown): value is AnalysisContext {
   );
 }
 
-// 기존 기록이 해당 채팅방 소속인지 검사
+// 기존 기록의 채팅방 및 변경 여부 검증
 async function validateReferenceNotes(chatId: string, context: AnalysisContext): Promise<boolean> {
   const savedNotes = await getStorage<Note[]>(STORAGE_KEYS.NOTES, []);
 
@@ -120,7 +133,7 @@ async function validateReferenceNotes(chatId: string, context: AnalysisContext):
   );
 }
 
-// 스토리 분석
+// AI 스토리 분석
 async function handleAnalyzeStory(chat: unknown, context: unknown): Promise<AnalyzeStoryResponse> {
   try {
     if (!isValidChat(chat) || !isValidContext(context)) {
@@ -139,9 +152,10 @@ async function handleAnalyzeStory(chat: unknown, context: unknown): Promise<Anal
       };
     }
 
-    const apiKey = await getSavedApiKey();
+    const settings = await getSavedAISettings();
 
-    const result = await analyzeStory(apiKey, chat, context);
+    // 사용자가 설정한 모델로 분석
+    const result = await analyzeStory(settings.apiKey, chat, context, settings.model);
 
     return {
       success: true,
@@ -150,24 +164,29 @@ async function handleAnalyzeStory(chat: unknown, context: unknown): Promise<Anal
   } catch (error) {
     return {
       success: false,
+
       error: error instanceof Error ? error.message : "스토리 분석에 실패했습니다.",
     };
   }
 }
 
 export default defineBackground(() => {
+  // 확장 프로그램 아이콘 클릭 시
+  // 사이드 패널 열기
   browser.sidePanel
     .setPanelBehavior({
       openPanelOnActionClick: true,
     })
     .catch(console.error);
 
+  // Content Script 저장소 접근 제한
   browser.storage.local
     .setAccessLevel({
       accessLevel: "TRUSTED_CONTEXTS",
     })
     .catch(console.error);
 
+  // AI 관련 메시지 처리
   browser.runtime.onMessage.addListener((message, sender) => {
     if (message?.type !== TEST_AI_CONNECTION && message?.type !== ANALYZE_STORY) {
       return;

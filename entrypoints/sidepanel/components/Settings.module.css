@@ -6,6 +6,8 @@
   min-width: 0;
 }
 
+/* 설정 헤더 */
+
 .header {
   display: flex;
   align-items: center;
@@ -41,6 +43,8 @@
   color: var(--accent);
 }
 
+/* 공통 섹션 */
+
 .section {
   display: flex;
   flex-direction: column;
@@ -65,16 +69,45 @@
   color: var(--muted);
 }
 
-/* AI 제공자 */
+/* AI 모델 선택 */
 
-.provider {
+.modelList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modelCard {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  min-width: 0;
   padding: 14px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.modelCard:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.modelCard[data-selected="true"] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.modelCard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .providerIcon {
@@ -98,14 +131,21 @@
 }
 
 .providerInfo strong {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
 .providerInfo span {
   font-size: 11px;
+  line-height: 1.6;
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+.providerInfo .modelLabel {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .selectedIcon {
@@ -113,7 +153,12 @@
   color: var(--accent);
 }
 
-/* API 키 입력 영역 */
+.unselectedIcon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+/* API 키 입력 */
 
 .labelRow {
   display: flex;
@@ -191,6 +236,12 @@
 
 .externalLink svg {
   flex-shrink: 0;
+}
+
+.unsavedNotice {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #e5bf83;
 }
 
 /* AI 연결 테스트 */
@@ -326,7 +377,7 @@
   color: var(--muted);
 }
 
-/* 성공 및 실패 메시지 */
+/* 성공 및 오류 메시지 */
 
 .error,
 .success {
@@ -401,7 +452,7 @@
   cursor: not-allowed;
 }
 
-/* 로딩 상태 */
+/* 로딩 애니메이션 */
 
 .loading {
   display: flex;
@@ -420,5 +471,15 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+
+  .modelCard {
+    transition: none;
   }
 }

@@ -14,15 +14,21 @@ import {
   AlertCircle,
   LoaderCircle,
   Wifi,
+  Zap,
+  Brain,
+  Circle,
 } from "lucide-react";
 
 import { getStorage, setStorage, removeStorage, STORAGE_KEYS } from "../../../utils/storage";
 
 import {
   DEFAULT_AI_SETTINGS,
-  GEMINI_MODEL,
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_MODELS,
+  resolveGeminiModel,
   type AISettings,
   type AIConnectionResult,
+  type GeminiModel,
 } from "../../../types/ai";
 
 import { testAIConnection } from "../../../utils/aiService";
@@ -34,29 +40,40 @@ interface SettingsProps {
 }
 
 function Settings({ onBack }: SettingsProps) {
+  // API 키 상태
   const [apiKey, setApiKey] = useState("");
+
   const [savedKey, setSavedKey] = useState("");
+
+  // AI 모델 상태
+  const [model, setModel] = useState<GeminiModel>(DEFAULT_GEMINI_MODEL);
+
+  const [savedModel, setSavedModel] = useState<GeminiModel>(DEFAULT_GEMINI_MODEL);
 
   const [showKey, setShowKey] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
+
   const [loadFailed, setLoadFailed] = useState(false);
+
   const [isSaving, setIsSaving] = useState(false);
 
-  // AI 연결 테스트 상태
   const [isTesting, setIsTesting] = useState(false);
 
   const [connectionResult, setConnectionResult] = useState<AIConnectionResult | null>(null);
 
   const [error, setError] = useState("");
+
   const [success, setSuccess] = useState("");
 
   const hasSavedKey = savedKey.length > 0;
-  const isDirty = apiKey !== savedKey;
+
+  // 키 또는 모델이 변경됐는지 확인
+  const isDirty = apiKey !== savedKey || model !== savedModel;
 
   const isBusy = isSaving || isTesting;
 
-  // 저장된 API 설정 불러오기
+  // 저장된 AI 설정 불러오기
   useEffect(() => {
     let cancelled = false;
 
@@ -73,8 +90,13 @@ function Settings({ onBack }: SettingsProps) {
           throw new Error("잘못된 설정 데이터");
         }
 
+        const resolvedModel = resolveGeminiModel(settings.model);
+
         setApiKey(settings.apiKey);
         setSavedKey(settings.apiKey);
+
+        setModel(resolvedModel);
+        setSavedModel(resolvedModel);
       } catch {
         if (!cancelled) {
           setLoadFailed(true);
@@ -104,9 +126,24 @@ function Settings({ onBack }: SettingsProps) {
     setConnectionResult(null);
   };
 
-  // API 키 저장
+  // AI 모델 변경
+  const handleChangeModel = (value: GeminiModel) => {
+    if (isBusy || loadFailed || value === model) {
+      return;
+    }
+
+    setModel(value);
+
+    setError("");
+    setSuccess("");
+    setConnectionResult(null);
+  };
+
+  // API 키 및 모델 저장
   const handleSave = async () => {
-    if (isLoading || isBusy || loadFailed) return;
+    if (isLoading || isBusy || loadFailed) {
+      return;
+    }
 
     const trimmedKey = apiKey.trim();
 
@@ -130,17 +167,20 @@ function Settings({ onBack }: SettingsProps) {
       const settings: AISettings = {
         provider: "gemini",
         apiKey: trimmedKey,
+        model,
       };
 
       await setStorage(STORAGE_KEYS.AI_SETTINGS, settings);
 
       setApiKey(trimmedKey);
       setSavedKey(trimmedKey);
+
+      setSavedModel(model);
       setShowKey(false);
 
-      setSuccess("API 키를 저장했습니다.");
+      setSuccess("AI 설정을 저장했습니다.");
     } catch {
-      setError("API 키를 저장하지 못했습니다.");
+      setError("AI 설정을 저장하지 못했습니다.");
     } finally {
       setIsSaving(false);
     }
@@ -166,6 +206,7 @@ function Settings({ onBack }: SettingsProps) {
     } catch {
       setConnectionResult({
         success: false,
+
         error: "AI 연결 테스트에 실패했습니다.",
       });
     } finally {
@@ -173,9 +214,11 @@ function Settings({ onBack }: SettingsProps) {
     }
   };
 
-  // 저장된 API 키 삭제
+  // API 키 삭제
   const handleDelete = async () => {
-    if (isLoading || isBusy || loadFailed) return;
+    if (isLoading || isBusy || loadFailed) {
+      return;
+    }
 
     const confirmed = window.confirm(
       "저장된 API 키를 삭제할까요? 스토리 기록과 수집한 대화는 유지됩니다.",
@@ -190,10 +233,20 @@ function Settings({ onBack }: SettingsProps) {
     setConnectionResult(null);
 
     try {
-      await removeStorage(STORAGE_KEYS.AI_SETTINGS);
+      // API 키만 제거하고
+      // 마지막으로 저장한 모델은 유지
+      const settings: AISettings = {
+        provider: "gemini",
+        apiKey: "",
+        model: savedModel,
+      };
+
+      await setStorage(STORAGE_KEYS.AI_SETTINGS, settings);
 
       setApiKey("");
       setSavedKey("");
+
+      setModel(savedModel);
       setShowKey(false);
 
       setSuccess("API 키를 삭제했습니다.");
@@ -240,29 +293,63 @@ function Settings({ onBack }: SettingsProps) {
         </div>
       ) : (
         <>
+          {/* AI 모델 선택 */}
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>
               <Sparkles size={18} />
               AI 모델 설정
             </h2>
 
-            <p className={styles.description}>스토리 분석에 사용할 AI를 설정해 주세요.</p>
+            <p className={styles.description}>이야기 분석에 사용할 Gemini 모델을 선택해 주세요.</p>
 
-            <div className={styles.provider}>
-              <div className={styles.providerIcon}>
-                <Sparkles size={22} />
-              </div>
+            <div className={styles.modelList} role="group" aria-label="Gemini 모델 선택">
+              {GEMINI_MODELS.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={styles.modelCard}
+                  data-selected={model === item.id}
+                  aria-pressed={model === item.id}
+                  onClick={() => handleChangeModel(item.id)}
+                  disabled={isBusy || loadFailed}
+                >
+                  <span className={styles.providerIcon}>
+                    {item.id === "gemini-3.5-flash-lite" ? <Zap size={22} /> : <Brain size={22} />}
+                  </span>
 
-              <div className={styles.providerInfo}>
-                <strong>Google Gemini</strong>
-                <span>{GEMINI_MODEL}</span>
-                <span>사용자 API 키 방식 (BYOK)</span>
-              </div>
+                  <span className={styles.providerInfo}>
+                    <strong>{item.name}</strong>
 
-              <CheckCircle2 size={18} className={styles.selectedIcon} />
+                    <span className={styles.modelLabel}>{item.label}</span>
+
+                    <span>{item.description}</span>
+                  </span>
+
+                  {model === item.id ? (
+                    <CheckCircle2 size={18} className={styles.selectedIcon} />
+                  ) : (
+                    <Circle size={18} className={styles.unselectedIcon} />
+                  )}
+                </button>
+              ))}
             </div>
+
+            <p className={styles.description}>
+              분석 모델에 따라 응답 속도, 분석 품질 및 API 사용량이 달라질 수 있습니다.
+            </p>
+
+            <a
+              className={styles.externalLink}
+              href="https://ai.google.dev/gemini-api/docs/pricing"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Gemini 모델별 가격 및 이용 안내
+              <ExternalLink size={13} />
+            </a>
           </section>
 
+          {/* API 키 설정 */}
           <section className={styles.section}>
             <div className={styles.labelRow}>
               <label htmlFor="gemini-api-key" className={styles.label}>
@@ -310,11 +397,10 @@ function Settings({ onBack }: SettingsProps) {
             </a>
 
             <p className={styles.description}>
-              API 키를 직접 발급받아 등록하면 자신의 AI 사용량 및 할당량으로 스토리 분석 기능을
-              이용할 수 있습니다.
+              사용자 API 키 방식(BYOK)으로 자신의 AI 사용량 및 할당량을 이용할 수 있습니다.
             </p>
 
-            {/* API 연결 테스트 */}
+            {/* 연결 테스트 */}
             <button
               type="button"
               className={styles.testButton}
@@ -331,8 +417,8 @@ function Settings({ onBack }: SettingsProps) {
             </button>
 
             {isDirty && (
-              <p className={styles.description}>
-                API 키를 저장한 후 연결 테스트를 진행할 수 있습니다.
+              <p className={styles.unsavedNotice}>
+                변경한 AI 설정을 저장한 후 연결 테스트를 진행할 수 있습니다.
               </p>
             )}
 
@@ -340,7 +426,7 @@ function Settings({ onBack }: SettingsProps) {
               연결 테스트에는 짧은 테스트 문장만 전송되며 API 사용량이 발생할 수 있습니다.
             </p>
 
-            {/* AI 연결 테스트 결과 */}
+            {/* 연결 테스트 결과 */}
             {connectionResult && (
               <div
                 className={styles.testResult}
@@ -357,6 +443,7 @@ function Settings({ onBack }: SettingsProps) {
 
                     <div className={styles.resultRow}>
                       <span>사용 모델</span>
+
                       <strong>{connectionResult.model}</strong>
                     </div>
 
@@ -384,6 +471,7 @@ function Settings({ onBack }: SettingsProps) {
             )}
           </section>
 
+          {/* 개인정보 안내 */}
           <section className={styles.security}>
             <ShieldCheck size={20} />
 
@@ -394,14 +482,18 @@ function Settings({ onBack }: SettingsProps) {
                 API 키는 현재 브라우저의 로컬 저장소에 보관되며 암호화되어 저장되는 것은 아닙니다.
               </p>
 
-              <p>연결 테스트에는 테스트 문장만 전송되며 제타 대화는 포함되지 않습니다.</p>
+              <p>AI 연결 테스트에는 제타의 대화가 포함되지 않습니다.</p>
 
-              <p>추후 AI 분석 기능을 요청할 때 선택한 대화가 Google Gemini로 전송됩니다.</p>
+              <p>
+                실제 스토리 분석을 요청할 때 선택된 대화와 관련 기록이 Google Gemini로 전송됩니다.
+              </p>
 
               <p>
                 이용 요금제 및 서비스 정책에 따라 전송한 콘텐츠가 Google 제품 개선에 사용될 수
                 있습니다.
               </p>
+
+              <p>API 사용량 및 비용은 등록한 API 계정에 적용됩니다.</p>
 
               <a
                 className={styles.externalLink}
@@ -412,8 +504,6 @@ function Settings({ onBack }: SettingsProps) {
                 Gemini API 이용약관
                 <ExternalLink size={13} />
               </a>
-
-              <p>API 사용량 및 발생하는 비용은 등록한 API 계정에 적용됩니다.</p>
             </div>
           </section>
 
@@ -431,6 +521,7 @@ function Settings({ onBack }: SettingsProps) {
             </div>
           )}
 
+          {/* 설정 저장 및 삭제 */}
           <div className={styles.actions}>
             <button
               type="button"
@@ -444,7 +535,7 @@ function Settings({ onBack }: SettingsProps) {
                 <Save size={18} />
               )}
 
-              {isSaving ? "처리 중..." : "API 키 저장"}
+              {isSaving ? "처리 중..." : "AI 설정 저장"}
             </button>
 
             {hasSavedKey && (
