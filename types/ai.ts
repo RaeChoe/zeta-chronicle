@@ -6,13 +6,15 @@ export const GEMINI_MODELS = [
     id: "gemini-3.5-flash-lite",
     name: "Gemini 3.5 Flash-Lite",
     label: "빠른 분석",
-    description: "응답 속도와 비용 효율성을 우선하는 모델입니다.",
+    description:
+      "응답 속도와 비용 효율성을 우선하는 모델입니다. 일반적인 스토리 분석에 권장합니다.",
   },
   {
     id: "gemini-3.8-flash",
     name: "Gemini 3.8 Flash",
     label: "정밀 분석",
-    description: "복잡한 이야기와 등장인물 관계 분석에 추천하는 모델입니다.",
+    description:
+      "복잡한 이야기와 등장인물 관계 분석에 활용할 수 있습니다. 서버 상태에 따라 응답 시간이 길어질 수 있습니다.",
   },
 ] as const;
 
@@ -20,7 +22,7 @@ export const GEMINI_MODELS = [
 export type GeminiModel = (typeof GEMINI_MODELS)[number]["id"];
 
 // 신규 사용자의 기본 모델
-export const DEFAULT_GEMINI_MODEL: GeminiModel = "gemini-3.8-flash";
+export const DEFAULT_GEMINI_MODEL: GeminiModel = "gemini-3.5-flash-lite";
 
 // 기존 코드 호환용
 export const GEMINI_MODEL = DEFAULT_GEMINI_MODEL;

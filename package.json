@@ -1,6 +1,6 @@
 {
   "name": "zeta-chronicle",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "장기 캐릭터 채팅을 위한 AI 기반 스토리 도감",
   "type": "module",

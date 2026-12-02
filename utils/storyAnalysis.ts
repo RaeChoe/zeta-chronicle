@@ -424,7 +424,15 @@ export async function analyzeStory(
 
     maxOutputTokens: 8192,
 
+    // 재시도를 포함한 전체 제한 시간
     timeout: 120000,
+
+    // 개별 요청 제한 시간
+    requestTimeout: 25000,
+
+    // 일시적 서버 오류 발생 시
+    // 최대 2회 자동 재시도
+    maxRetries: 2,
   });
 
   return parseStoryAnalysis(raw, chat, context);
