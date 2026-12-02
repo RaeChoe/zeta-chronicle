@@ -72,6 +72,55 @@
   transition: width 0.2s ease;
 }
 
+/* 장기 대화 분할 분석 */
+
+.chunkInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+
+.chunkHeading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chunkHeading svg {
+  flex-shrink: 0;
+}
+
+.chunkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.chunkRow span {
+  color: var(--muted);
+}
+
+.chunkRow strong {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.chunkRow .chunkHighlight {
+  color: var(--accent);
+}
+
 /* 버튼 */
 
 .analyzeButton,
@@ -353,7 +402,12 @@
   border-color: var(--accent);
 }
 
-/* 근거 대화 */
+.titleInput:disabled,
+.contentInput:disabled {
+  opacity: 0.7;
+}
+
+/* 근거 메시지 */
 
 .sources {
   font-size: 11px;
